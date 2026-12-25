@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.nb[ci]
+.ipynb_checkpoints/
+.venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.key
+*.pem
+
+# Local simulation checkpoints, intermediates and rendered output
+checkpoints/
+figure_checks/
+*.npz
+*.npy
+*.tmp
+*.log
+*.pdf
+*.mp4
+*.png
+*.csv
+!reference/*.csv
+!reference/*.png
