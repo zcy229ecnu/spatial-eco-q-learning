@@ -2,6 +2,8 @@ __pycache__/
 *.py[cod]
 *.nb[ci]
 .ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
 .venv/
 .idea/
 .vscode/
@@ -25,3 +27,7 @@ figure_checks/
 *.csv
 !reference/*.csv
 !reference/*.png
+!p0_causal_scaling/results/*.csv
+!p0_causal_scaling/results/*.png
+!p0_multistability_fss/results/*.csv
+!p0_multistability_fss/results/*.png

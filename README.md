@@ -121,3 +121,18 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 | [snapshots_gamma09](snapshots_gamma09/) | 复现 $100\times100$ 格点上的 $\gamma=0.9$ 案例并执行机制对照 |
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
+
+## P0 因果机制解耦、解析标度、多稳态与有限尺度标度
+
+详见完整分析报告：[P0 研究报告](docs/p0_mechanisms_multistability_fss.md)。
+
+| 目录 / 模块 | 内容 |
+| --- | --- |
+| [src/spatial_eco_pgg/](src/spatial_eco_pgg/) 与 [tests/test_core_engine.py](tests/test_core_engine.py) | 统一 Numba 核心仿真引擎（逐位复现 `scan.py`）、8 类因果消融核、空间拓扑/关联长度诊断库与解析标度理论模块 |
+| [p0_causal_scaling/](p0_causal_scaling/) | 80 组固定健康环境对照（$\delta=0, n\equiv 1$）、$\varepsilon$ 扫描、9 模式机制消融、Softmax $\beta$ 扫描、双时间尺度主标度律与 3 变量有效模型（含 3 张汇总图与 CSV） |
+| [p0_multistability_fss/](p0_multistability_fss/) | 7 组高 $\gamma$ 多稳态点 15 种子系综 + 二维螺旋波/平面行波吸引子诊断，以及 $L\in\{25,50,75,100,150,200\}$ 有限尺度标度分析（含 3 张汇总图与 CSV） |
+
+```bash
+python -m pip install -e .
+pytest -v tests/test_core_engine.py
+```
