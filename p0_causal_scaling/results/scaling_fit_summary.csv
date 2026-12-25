@@ -1,0 +1,5 @@
+﻿analysis,n_points,param_1_name,param_1_value,param_2_name,param_2_value,param_3_name,param_3_value,param_4_name,param_4_value,r2_log,mape
+instability_onset_bootstrapping_alpha_le_0.1,48,max_stable_eta,0.15969934204564598,min_unstable_eta,0.13080388278437818,max_stable_alpha_over_1mg,0.9999999999999992,min_unstable_alpha_over_1mg,0.6666666666666666,,
+high_gamma_powerlaw_gamma_ge_0.99,20,prefactor,22.73944138537993,exponent_alpha,-1.244699869648979,exponent_1_minus_gamma,-0.7259963605917111,slope_vs_tau_c_gamma_ge_0.996,1.112293498215006,0.9970608885662162,0.07233579807556756
+low_gamma_powerlaw_gamma_le_0.75,12,prefactor,0.2842413324900879,exponent_alpha,-2.2819292490168626,exponent_epsilon,-1.352468464735931,slope_vs_tau_d,1.3977496126817468,0.9877187162909782,0.07549741573475974
+unified_two_timescale_master_law,56,c_d,3.2023174512668526,c_c,1.2531907731313374,q0,0.5368219019388776,k_sigma,3.1892930518719727,0.9739023700023984,0.1779666219050621
