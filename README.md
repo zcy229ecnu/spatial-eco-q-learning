@@ -147,3 +147,14 @@ pytest -v tests/
 | [p1_dilemma_eco_coupling/run_active_eco_theta.py](p1_dilemma_eco_coupling/run_active_eco_theta.py) | 低 $\theta\in[0.25,1.0]$ 活跃生态切换、$S_2\leftrightarrow S_1\leftrightarrow S_0$ 跨态频率与周期调制 |
 | [p1_dilemma_eco_coupling/run_diffusion_scan.py](p1_dilemma_eco_coupling/run_diffusion_scan.py) | 空间环境扩散 $D\in[0,0.2]$ 多状态空间尺度 $\xi_n(D)$、$L=100$ 标度验证与非单调 $\theta_c(D)$ |
 | [p1_dilemma_eco_coupling/run_weitz_comparison.py](p1_dilemma_eco_coupling/run_weitz_comparison.py) 与 [run_weitz_global_pool.py](p1_dilemma_eco_coupling/run_weitz_global_pool.py) | 局域与全局池 Weitz 反向反馈对照、反事实更新因果分水岭与 5 项双机制判据（含 4 张汇总图与 CSV） |
+
+## P2 网络拓扑、种群异质性与工程架构重构
+
+详见完整分析报告：[P2 研究报告](docs/p2_topology_heterogeneity_refactor.md)。仓库中所有历史侧翼脚本均已移除 `nbformat` + `exec()` 补丁并统一迁至 [`src/spatial_eco_pgg/`](src/spatial_eco_pgg/)。
+
+| 目录 / 脚本 | 内容 |
+| --- | --- |
+| [src/spatial_eco_pgg/networks.py](src/spatial_eco_pgg/networks.py) 与 [legacy_compat.py](src/spatial_eco_pgg/legacy_compat.py) | 通用 CSR 网络拓扑库（方格 / 小世界 / 4-正则 / ER / BA 无标度）、异质 $(\alpha_i,\gamma_i)$ 与混合 Fermi 模仿核及零 `nbformat` 兼容层 |
+| [p2_topology_heterogeneity/run_network_topology.py](p2_topology_heterogeneity/run_network_topology.py) | 小世界重连（$p\in[0,1]$）捷径同步与 5 类拓扑恒定 $r$ / 按度缩放 $r$ 双对照基准 |
+| [p2_topology_heterogeneity/run_param_heterogeneity.py](p2_topology_heterogeneity/run_param_heterogeneity.py) | 连续 $(\alpha_i,\gamma_i)$ 对数无序不对称性与双峰起搏器/快慢双频牵引 |
+| [p2_topology_heterogeneity/run_hybrid_q_fermi.py](p2_topology_heterogeneity/run_hybrid_q_fermi.py) | 混合 Q-learning + Fermi 社会模仿种群淬灭阈值 $\phi_c(K)$ 与严格社会困境 +18 pp 共生效应（含 3 张汇总图与 CSV） |

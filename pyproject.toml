@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "spatial-eco-pgg"
 version = "0.1.0"
 description = "Core simulation, diagnostics, and analytical scaling tools for the spatial eco-evolutionary PGG with independent Q-learning."
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 dependencies = [
     "numpy",
     "scipy",

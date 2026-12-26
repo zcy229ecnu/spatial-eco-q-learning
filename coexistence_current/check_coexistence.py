@@ -2,14 +2,25 @@
 
 import csv
 from pathlib import Path
+import sys
 import time
 
-import nbformat
 import numpy as np
 from numba import config, njit, prange, set_num_threads
 
 
 HERE = Path(__file__).resolve().parent
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma_with_greedy as advance,
+    init_neighbor,
+    initialize_branch_legacy as initialize,
+    seed_numba,
+)
+
 BURN = 300_000
 WINDOW = 100_000
 MEASURE = 3 * WINDOW
@@ -18,48 +29,6 @@ EMPTY = np.empty(0, dtype=np.int64)
 FRAMES = np.array([50_000, 100_000, 200_000, 300_000], dtype=np.int64)
 UPPER = [4., 4.2, 4.4, 4.5, 4.6, 4.7, 4.75, 4.8, 4.9, 5., 8.]
 SEEDS = [2026, 2027, 2028]
-
-
-source = next(cell.source for cell in nbformat.read(
-    HERE.parent / "plot_spatial_snapshots.ipynb", as_version=4).cells if cell.cell_type == "code")
-
-for before, after in (
-    ("USE_PARALLEL = True", "USE_PARALLEL = False"),
-    ("    Max_t, snapshot_times\n):", "    Max_t, snapshot_times, measure\n):"),
-    ("    for t in range(Max_t):\n",
-     "    preferred_time = np.empty(measure, dtype=np.float64)\n"
-     "    times_preferring_c = np.zeros(N, dtype=np.int32)\n"
-     "    greedy_snapshots = np.empty((snapshot_count, N), dtype=np.uint8)\n"
-     "    first_measured = Max_t - measure\n"
-     "    for t in range(Max_t):\n"),
-    ("        s2_count = 0\n",
-     "        s2_count = 0\n"
-     "        preferred = 0\n"
-     "        capture = snapshot_idx < snapshot_count and t + 1 == snapshot_times[snapshot_idx]\n"),
-    ("            qmax = max(Q[i, sn, 0], Q[i, sn, 1])\n",
-     "            if measure > 0 and t >= first_measured:\n"
-     "                prefers_c = Q[i, s, 1] > Q[i, s, 0]\n"
-     "                preferred += prefers_c\n"
-     "                times_preferring_c[i] += prefers_c\n"
-     "                if capture:\n"
-     "                    greedy_snapshots[snapshot_idx, i] = prefers_c\n"
-     "            qmax = max(Q[i, sn, 0], Q[i, sn, 1])\n"),
-    ("        env_time[t] = env_sum / N\n",
-     "        env_time[t] = env_sum / N\n"
-     "        if measure > 0 and t >= first_measured:\n"
-     "            preferred_time[t - first_measured] = preferred / N\n"),
-    ("    return fc, s0_frac, s2_frac, env_time, action_snapshots, env_snapshots",
-     "    return fc, s0_frac, s2_frac, env_time, action_snapshots, env_snapshots, preferred_time, times_preferring_c, greedy_snapshots"),
-):
-    assert source.count(before) == 1, before
-    source = source.replace(before, after, 1)
-
-MODEL = {}
-exec(compile(source, "coexistence_model", "exec"), MODEL)
-advance = MODEL["advance_at_gamma"]
-init_neighbor = MODEL["init_neighbor"]
-initialize = MODEL["initialize_branch"]
-seed_numba = MODEL["seed_numba"]
 
 
 def starting_state(neigh, upper, mode, seed):

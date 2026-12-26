@@ -2,16 +2,26 @@
 
 import csv
 from pathlib import Path
+import sys
 import time
 
-import nbformat
 import numpy as np
 from numba import config, njit, prange, set_num_threads
 from scipy.signal import detrend, find_peaks, periodogram
 
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOK = HERE.parent / "plot_spatial_snapshots.ipynb"
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma_with_switches as advance,
+    init_neighbor,
+    initialize_branch_legacy as initialize,
+    seed_numba,
+)
+
 N = 2500
 L = 50
 SEEDS = np.arange(2026, 2034)
@@ -19,28 +29,6 @@ ROUNDS = 900_000
 TAIL = 450_000
 BLOCK = 250
 EMPTY = np.empty(0, dtype=np.int64)
-
-notebook = nbformat.read(NOTEBOOK, as_version=4)
-source = next(cell.source for cell in notebook.cells if cell.cell_type == "code")
-for before, after in (
-    ("USE_PARALLEL = True", "USE_PARALLEL = False"),
-    ("    for t in range(Max_t):\n", "    switch_time = np.empty(Max_t, dtype=np.float64)\n    for t in range(Max_t):\n"),
-    ("        s2_count = 0\n", "        s2_count = 0\n        switch_count = 0\n"),
-    ("            state[i] = sn\n", "            switch_count += (sn != s)\n            state[i] = sn\n"),
-    ("        env_time[t] = env_sum / N\n",
-     "        env_time[t] = env_sum / N\n        switch_time[t] = switch_count / N\n"),
-    ("    return fc, s0_frac, s2_frac, env_time, action_snapshots, env_snapshots",
-     "    return fc, s0_frac, s2_frac, env_time, action_snapshots, env_snapshots, switch_time"),
-):
-    assert source.count(before) == 1, before
-    source = source.replace(before, after, 1)
-
-MODEL = {}
-exec(compile(source, str(NOTEBOOK), "exec"), MODEL)
-advance = MODEL["advance_at_gamma"]
-initialize = MODEL["initialize_branch"]
-init_neighbor = MODEL["init_neighbor"]
-seed_numba = MODEL["seed_numba"]
 
 
 def initial_state(neigh, upper, mode, seed):
