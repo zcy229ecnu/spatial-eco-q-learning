@@ -143,6 +143,94 @@ def measure_trace(trace: np.ndarray, block: int = BLOCK) -> dict[str, float | in
     }
 
 
+def measure_eco_trace(
+    trace: np.ndarray,
+    greedy_occ: np.ndarray | None = None,
+    tail_rounds: int | None = None,
+    block: int = BLOCK,
+) -> dict[str, float | int | bool | str]:
+    """Measure full 7-column ecological-learning trace on the late stationary window.
+
+    Columns of trace: [fc, env, p_s0, p_s1, p_s2, state_switch_rate, greedy_c].
+    """
+    base = measure_trace(trace[:, :2], block=block)
+    rounds = int(base["rounds"])
+    start = int(base["late_start"])
+    late = trace[start // block :]
+    fc = late[:, 0]
+    env = late[:, 1]
+    p_s0 = late[:, 2]
+    p_s1 = late[:, 3]
+    p_s2 = late[:, 4]
+    sw = late[:, 5]
+    gc = late[:, 6]
+
+    env_p05, env_p95 = np.quantile(env, [0.05, 0.95])
+    gc_p05, gc_p95 = np.quantile(gc, [0.05, 0.95])
+    env_period, env_conc = spectral_period(env, block=block)
+
+    # Pearson correlation between cooperation and environment
+    fc_c = fc - fc.mean()
+    env_c = env - env.mean()
+    denom = float(np.sqrt(np.dot(fc_c, fc_c) * np.dot(env_c, env_c)))
+    fc_env_corr = float(np.dot(fc_c, env_c) / denom) if denom > 1e-12 else 0.0
+
+    # Signed phase-plane loop area in (f_C, n): positive = counter-clockwise
+    if len(fc) >= 3:
+        dx = np.diff(fc_c)
+        dy = np.diff(env_c)
+        xm = 0.5 * (fc_c[:-1] + fc_c[1:])
+        ym = 0.5 * (env_c[:-1] + env_c[1:])
+        signed_area_total = float(0.5 * np.sum(xm * dy - ym * dx))
+        obs_rounds = float(base["observed_rounds"])
+        loop_area_per_100k = signed_area_total * 100_000.0 / max(1.0, obs_rounds)
+        period = float(base["spectral_period_rounds"])
+        if np.isfinite(period) and period > 0:
+            loop_area_per_cycle = signed_area_total * (period / max(1.0, obs_rounds))
+        else:
+            loop_area_per_cycle = float("nan")
+    else:
+        loop_area_per_100k = 0.0
+        loop_area_per_cycle = float("nan")
+
+    # Ecological collapse indicator: trapped in crisis state S_0 with near-zero cooperation
+    eco_collapsed = bool(float(env.mean()) < 0.05 and float(fc.mean()) < 0.05)
+
+    out: dict[str, float | int | bool | str] = {
+        **base,
+        "env_sd": float(env.std()),
+        "env_p05": float(env_p05),
+        "env_p95": float(env_p95),
+        "env_span": float(env_p95 - env_p05),
+        "env_min": float(env.min()),
+        "env_max": float(env.max()),
+        "env_spectral_period_rounds": env_period,
+        "env_spectral_concentration": env_conc,
+        "p_s0_mean": float(p_s0.mean()),
+        "p_s1_mean": float(p_s1.mean()),
+        "p_s2_mean": float(p_s2.mean()),
+        "switch_rate_mean": float(sw.mean()),
+        "switch_rate_max": float(sw.max()),
+        "greedy_c_mean": float(gc.mean()),
+        "greedy_c_sd": float(gc.std()),
+        "greedy_c_p05": float(gc_p05),
+        "greedy_c_p95": float(gc_p95),
+        "greedy_c_span": float(gc_p95 - gc_p05),
+        "in_coexistence_band": float(np.mean((gc >= 0.1) & (gc <= 0.9))),
+        "fc_env_corr": fc_env_corr,
+        "loop_area_per_100k": loop_area_per_100k,
+        "loop_area_per_cycle": loop_area_per_cycle,
+        "eco_collapsed": eco_collapsed,
+    }
+
+    if greedy_occ is not None and tail_rounds is not None and tail_rounds > 0:
+        frac = np.asarray(greedy_occ, dtype=np.float64) / float(tail_rounds)
+        out["fraction_mostly_c"] = float(np.mean(frac >= 0.9))
+        out["fraction_mostly_d"] = float(np.mean(frac <= 0.1))
+        out["fraction_switching_pref"] = float(np.mean((frac > 0.1) & (frac < 0.9)))
+    return out
+
+
 def local_field(raw: np.ndarray, side: int, scale: float, sigma: float = 1.0) -> np.ndarray:
     """Convert raw block counts (T, N) to periodic Gaussian-smoothed local field (T, L, L)."""
     field = raw.reshape(-1, side, side).astype(np.float32) / float(scale)

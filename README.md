@@ -134,5 +134,16 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 
 ```bash
 python -m pip install -e .
-pytest -v tests/test_core_engine.py
+pytest -v tests/
 ```
+
+## P1 严格社会困境、低 $\theta$ 活跃生态切换、空间扩散与 Weitz 反向反馈对照
+
+详见完整分析报告：[P1 研究报告](docs/p1_dilemma_eco_coupling.md)。
+
+| 目录 / 脚本 | 内容 |
+| --- | --- |
+| [p1_dilemma_eco_coupling/run_dilemma_hysteresis.py](p1_dilemma_eco_coupling/run_dilemma_hysteresis.py) | 严格社会困境（$r_{\max}\le 5$）流体共存带、4 类初始条件磁滞回线与 $\gamma$ 跨期生态保态互惠 |
+| [p1_dilemma_eco_coupling/run_active_eco_theta.py](p1_dilemma_eco_coupling/run_active_eco_theta.py) | 低 $\theta\in[0.25,1.0]$ 活跃生态切换、$S_2\leftrightarrow S_1\leftrightarrow S_0$ 跨态频率与周期调制 |
+| [p1_dilemma_eco_coupling/run_diffusion_scan.py](p1_dilemma_eco_coupling/run_diffusion_scan.py) | 空间环境扩散 $D\in[0,0.2]$ 多状态空间尺度 $\xi_n(D)$、$L=100$ 标度验证与非单调 $\theta_c(D)$ |
+| [p1_dilemma_eco_coupling/run_weitz_comparison.py](p1_dilemma_eco_coupling/run_weitz_comparison.py) 与 [run_weitz_global_pool.py](p1_dilemma_eco_coupling/run_weitz_global_pool.py) | 局域与全局池 Weitz 反向反馈对照、反事实更新因果分水岭与 5 项双机制判据（含 4 张汇总图与 CSV） |
