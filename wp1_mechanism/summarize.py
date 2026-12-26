@@ -23,7 +23,7 @@ INK, MUTED, RULE = "#1f2d3d", "#4f6071", "#e7ebef"
 COOPERATE, DEFECT = "#257de0", "#e0631f"
 ALPHA_COLORS = {0.1: "#6da7ec", 0.2: "#2a78d6", 0.5: "#0d366b"}
 BLUES = LinearSegmentedColormap.from_list("blues", ("#f7f9fb", "#86b6ef", "#2a78d6", "#0d366b"))
-# Below this active fraction a parameter cell counts as quiet. Quiet runs have at most 0.1%.
+# Below this fraction of active tiles a run counts as quiet.
 QUIET = 0.01
 
 
@@ -64,6 +64,11 @@ def summarize_counterfactual(runs):
     table = runs.groupby(["alpha", "gamma", "start", "p"]).agg(
         seeds=("seed", "size"),
         active_seeds=("active_fraction", lambda values: (values >= QUIET).sum()),
+        collapsed_fraction=("collapsed_fraction", "mean"),
+        collapsed_seed_min=("collapsed_fraction", "min"),
+        collapsed_seed_max=("collapsed_fraction", "max"),
+        collapsed_first_half=("collapsed_first_half", "mean"),
+        collapsed_second_half=("collapsed_second_half", "mean"),
         active_fraction=("active_fraction", "mean"),
         active_seed_min=("active_fraction", "min"),
         active_seed_max=("active_fraction", "max"),
@@ -155,13 +160,13 @@ def draw_activity(axis, table):
         rows = table[(table["alpha"] == alpha) & (table["gamma"] == gamma)]
         x = rows["p"].replace(0, 4e-4)
         style = dict(color=ALPHA_COLORS[alpha], linestyle=(0, (3, 1.5)) if gamma == 0.99 else "-")
-        axis.plot(x[1:], 100 * rows["active_fraction"][1:], linewidth=1.8, **style)
-        axis.scatter(x, 100 * rows["active_fraction"], s=26, color=ALPHA_COLORS[alpha],
+        axis.plot(x[1:], 100 * rows["collapsed_fraction"][1:], linewidth=1.8, **style)
+        axis.scatter(x, 100 * rows["collapsed_fraction"], s=26, color=ALPHA_COLORS[alpha],
                      edgecolor="white", linewidth=0.7, zorder=3)
     axis.set_xscale("log")
     axis.set_xticks((4e-4, 1e-3, 1e-2, 1e-1, 1), ("0", "0.001", "0.01", "0.1", "1"))
     axis.minorticks_off()
-    axis.set(xlabel="Probability $p$ of a counterfactual update", ylabel="Collapsing area (%)", ylim=(-1.5, None))
+    axis.set(xlabel="Probability $p$ of a counterfactual update", ylabel="Collapsed area (%)", ylim=(-1.5, None))
     axis.grid(axis="y", color=RULE, linewidth=0.6)
     axis.legend(handles=[Line2D([], [], color=ALPHA_COLORS[a], linewidth=2,
                                 linestyle=(0, (3, 1.5)) if g == 0.99 else "-",

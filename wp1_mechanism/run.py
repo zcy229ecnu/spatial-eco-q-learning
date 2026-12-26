@@ -18,7 +18,7 @@ from time import perf_counter
 import numpy as np
 
 from engine import (
-    ROOT, advance, cooperation_map, cooperative_start, plus_mean, random_start, seed_numba, values,
+    EPSILON, ROOT, advance, cooperation_map, cooperative_start, plus_mean, random_start, seed_numba, values,
     window_of,
 )
 
@@ -27,7 +27,9 @@ REFERENCE = ROOT / "reference"
 SEED = 2026
 
 COLLAPSED, RECOVERED = 0.75, 0.90  # Cooperation of a site and its neighbors over one window.
-TILE, ACTIVE = 5, 0.90             # A 5 x 5 tile below 0.90 is active. Three lone defectors give 0.88.
+# Shallow collapses near the critical p stay above 0.75. There a 5 x 5 tile below 0.90 counts as
+# active. At small p this also picks up lone defectors, so the collapsed area uses COLLAPSED.
+TILE, ACTIVE = 5, 0.90
 
 WAVE_SIDE, SYNC_SIDE = 100, 50
 CYCLE_POINTS = ((0.5, 0.996), (0.1, 0.996))
@@ -132,20 +134,29 @@ def counterfactual(job):
     fields, neighbors = (random_start(WAVE_SIDE, seed) if start == "random"
                          else cooperative_start(WAVE_SIDE, seed, gamma))
     span, window = 20 * relaxation(alpha, gamma), window_of(alpha)
-    advance(*fields, neighbors, alpha, gamma, span, p)
+    # Random starts also need tens of updates of the unchosen action to forget their Q table.
+    lag = 1 / (alpha * (EPSILON / 2 + p))
+    settle = max(span, round(60 * lag))
+    advance(*fields, neighbors, alpha, gamma, settle, p)
     tiles = WAVE_SIDE // TILE
-    history = np.empty((span // window, tiles * tiles))
-    for t in range(len(history)):
+    local = np.empty((span // window, len(neighbors)), dtype=np.float32)
+    active, overall = np.empty((2, len(local)))
+    for t in range(len(local)):
         field = cooperation_map(fields, neighbors, alpha, gamma, window, p)
-        history[t] = field.reshape(tiles, TILE, tiles, TILE).mean(axis=(1, 3)).ravel()
-    active = history < ACTIVE
-    rests = [(on[on > k][0] - k) * window for _, on, off in intervals(active, ~active) for k in off if (on > k).any()]
+        local[t] = plus_mean(field).ravel()
+        overall[t] = field.mean()
+        active[t] = (field.reshape(tiles, TILE, tiles, TILE).mean(axis=(1, 3)) < ACTIVE).mean()
+    collapsed = local < COLLAPSED
+    rests = [(on[on > k][0] - k) * window for _, on, off in intervals(collapsed, local > RECOVERED)
+             for k in off if (on > k).any()]
     cooperate, defect = values(fields[0], fields[2])
-    overall = history.mean(axis=1)
+    half = len(local) // 2
     return [dict(
-        alpha=alpha, gamma=gamma, p=p, start=start, side=WAVE_SIDE, seed=seed, observed_rounds=span,
-        cooperation_mean=overall.mean(), cooperation_span=np.subtract(*np.quantile(overall, (0.95, 0.05))),
-        active_fraction=active.mean(), tile_cooperation_p01=np.quantile(history, 0.01),
+        alpha=alpha, gamma=gamma, p=p, start=start, side=WAVE_SIDE, seed=seed, settle_rounds=settle,
+        observed_rounds=span, cooperation_mean=overall.mean(),
+        cooperation_span=np.subtract(*np.quantile(overall, (0.95, 0.05))),
+        collapsed_fraction=collapsed.mean(), collapsed_first_half=collapsed[:half].mean(),
+        collapsed_second_half=collapsed[half:].mean(), active_fraction=active.mean(),
         rest_median=np.median(rests) if rests else np.nan, rests=len(rests),
         gap_median=np.median(cooperate - defect),
     )]
