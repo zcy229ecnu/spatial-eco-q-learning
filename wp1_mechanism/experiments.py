@@ -1,7 +1,7 @@
 """Run the WP1 experiments and write one row per run to reference/wp1_*.csv.
 
-    python wp1_mechanism/run.py              # all four, about 25 minutes on 4 cores
-    python wp1_mechanism/run.py cycle patch  # only some of them
+    python wp1_mechanism/experiments.py              # all four, about 35 minutes on 4 cores
+    python wp1_mechanism/experiments.py cycle patch  # only some of them
 
 cycle           Q_C and Q_D of every site through natural waves, L = 100
 counterfactual  collapse activity when the unchosen action is updated with probability p, L = 100
@@ -17,7 +17,7 @@ from time import perf_counter
 
 import numpy as np
 
-from engine import (
+from interventions import (
     EPSILON, ROOT, advance, cooperation_map, cooperative_start, plus_mean, random_start, seed_numba, values,
     window_of,
 )

@@ -1,9 +1,9 @@
 """Summarize the WP1 runs, compare them with the drift balance and draw the figure.
 
-    python wp1_mechanism/summarize.py
+    python wp1_mechanism/report.py
 
 Reads reference/wp1_*.csv and writes reference/wp1_*_summary.csv. The figure also needs the
-aligned Q values in checkpoints/, so run.py cycle must have been run on this machine.
+aligned Q values in checkpoints/, so experiments.py cycle must have been run on this machine.
 """
 
 import argparse
@@ -16,8 +16,8 @@ from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
 
-from engine import COST, GAIN, R_MAX
-from run import CACHE, COLLAPSED, P_POINTS, PATCH_POINTS, PATCH_SIZES, REFERENCE
+from interventions import COST, GAIN, R_MAX
+from experiments import CACHE, COLLAPSED, P_POINTS, PATCH_POINTS, PATCH_SIZES, REFERENCE
 
 INK, MUTED, RULE = "#1f2d3d", "#4f6071", "#e7ebef"
 COOPERATE, DEFECT = "#257de0", "#e0631f"

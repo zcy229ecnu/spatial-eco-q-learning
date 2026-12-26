@@ -6,12 +6,12 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "wp1_mechanism"))
-from engine import (  # noqa: E402
+from interventions import (  # noqa: E402
     GAIN, NONE, advance, cooperation_map, cooperative_start, random_start, seed_numba, values,
 )
-from run import intervals, square  # noqa: E402
+from experiments import intervals, square  # noqa: E402
 from scan import DELTA, EPSILON, R_MAX, R_MIN, THETA, advance_fixed  # noqa: E402
-from summarize import collapse_cooperation, critical_probability  # noqa: E402
+from report import collapse_cooperation, critical_probability  # noqa: E402
 
 
 def test_kernel_matches_scan_bit_for_bit():
