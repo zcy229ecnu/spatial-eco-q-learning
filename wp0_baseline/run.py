@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from engine import BLOCK, DELTA, ROOT, advance, start
-from regimes import describe
+from regimes import WAVE, classify, describe
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "checkpoints"
@@ -93,10 +93,18 @@ def scan_jobs():
 
 
 def collect(jobs):
+    """Read the statistics of every run. Labels are rebuilt so that they follow regimes.py."""
     rows = []
     for job in jobs:
         with np.load(CACHE / job["name"], allow_pickle=False) as saved:
-            rows.append(json.loads(saved["row"].item()))
+            row = json.loads(saved["row"].item())
+        row["regime"], row["subtype"] = classify(
+            row["local_sd"], row["synchrony"], [row[f"synchrony_w{k}"] for k in (1, 2, 3)],
+            row["rhythm"], row,
+        )
+        if row["regime"] == WAVE and not np.isfinite(row["defect_frames"]):
+            raise ValueError(f"{job['name']} has no phase statistics. Delete it and run again.")
+        rows.append(row)
     return pd.DataFrame(rows)
 
 

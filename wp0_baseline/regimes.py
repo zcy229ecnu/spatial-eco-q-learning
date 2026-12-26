@@ -1,13 +1,16 @@
 """Assign one space-time regime to each trajectory before any averaging over seeds.
 
 The input is the late window of a run: cooperation fractions of 2 x 2 patches in 50-round
-blocks. Four numbers decide the label.
+blocks. Three numbers decide the label.
 
 local_sd     Temporal SD of the smoothed local field, rms over the lattice.
 synchrony    SD of lattice-mean cooperation / local_sd. It is 1 when all sites move together
              and tends to 0 when local cycles cancel.
-rhythm       Height of the first main peak of the mean local autocorrelation.
-near_periodic  The global-trough test already used by learning_parameter_effects/analyze.py.
+rhythm       Height of the first main peak of the mean local autocorrelation. It is near 1 for
+             regular local cycles and near 0 when drops come at random times.
+
+The global-trough test of learning_parameter_effects/analyze.py is reported but does not enter
+the label. Its cutoff on the interval CV splits seeds of the same kind at alpha = 0.1, gamma = 0.9.
 """
 
 from pathlib import Path
@@ -26,7 +29,7 @@ from diagnose import angle_difference, phase_metrics  # noqa: E402
 SMOOTHING = 1.0          # Gaussian SD in patches, i.e. two lattice sites.
 MIN_LOCAL_SD = 0.02      # Below this the local field is stationary up to exploration noise.
 MIN_SYNCHRONY = 0.60     # At or above this the lattice moves as one.
-MIN_RHYTHM = 0.60        # Local cycles repeat with a definite period.
+MIN_RHYTHM = 0.50        # Local cycles repeat with a definite period.
 MIN_FRAME_SHARE = 0.50   # Share of phase maps with defects, or with a winding around the torus.
 PHASE_CYCLES = 30
 SAMPLES_PER_CYCLE = 40
@@ -103,16 +106,11 @@ def phase_structure(field, lag):
     }
 
 
-def is_rhythmic(synchrony, rhythm, near_periodic):
-    """Local cycles must be regular. Regular global troughs only count when the lattice is in step."""
-    return rhythm >= MIN_RHYTHM or (near_periodic and synchrony >= MIN_SYNCHRONY)
-
-
-def classify(local_sd, synchrony, windows, rhythm, near_periodic, phase):
+def classify(local_sd, synchrony, windows, rhythm, phase):
     """Return the regime and its subtype."""
     if local_sd < MIN_LOCAL_SD:
         return STATIONARY, ""
-    if not is_rhythmic(synchrony, rhythm, near_periodic):
+    if rhythm < MIN_RHYTHM:
         return IRREGULAR, ""
     together = np.asarray(windows) >= MIN_SYNCHRONY
     if together.any() and not together.all():
@@ -139,9 +137,9 @@ def describe(trace, fields):
     lag, rhythm = dominant_cycle(local_autocorrelation(field))
     phase = dict(phase_order=np.nan, defects_median=np.nan, defect_frames=np.nan, torus_frames=np.nan)
     synchrony = global_sd / local_sd if local_sd else 0.0
-    if local_sd >= MIN_LOCAL_SD and lag >= 5 and is_rhythmic(synchrony, rhythm, summary["near_periodic"]):
+    if local_sd >= MIN_LOCAL_SD and lag >= 5 and rhythm >= MIN_RHYTHM:
         phase = phase_structure(field, lag)
-    regime, subtype = classify(local_sd, synchrony, windows, rhythm, summary["near_periodic"], phase)
+    regime, subtype = classify(local_sd, synchrony, windows, rhythm, phase)
     keep = ("rounds", "late_start", "cooperation_mean", "cooperation_p05", "cooperation_p95",
             "cooperation_span", "cooperation_min", "environment_mean", "drops",
             "median_gap_rounds", "gap_cv", "window_check", "near_periodic")

@@ -69,9 +69,8 @@ def relabel(runs, synchrony, rhythm):
     """Labels under other thresholds, from the stored statistics."""
     windows = runs[["synchrony_w1", "synchrony_w2", "synchrony_w3"]] >= synchrony
     together = runs["synchrony"] >= synchrony
-    rhythmic = (runs["rhythm"] >= rhythm) | (runs["near_periodic"] & together)
     return np.select(
-        [runs["local_sd"] < MIN_LOCAL_SD, ~rhythmic, windows.any(axis=1) & ~windows.all(axis=1), together],
+        [runs["local_sd"] < MIN_LOCAL_SD, runs["rhythm"] < rhythm, windows.any(axis=1) & ~windows.all(axis=1), together],
         [STATIONARY, IRREGULAR, SWITCHING, SYNCHRONOUS], WAVE,
     )
 
@@ -80,7 +79,7 @@ def print_checks(name, runs, table):
     print(f"\n{name}: {len(runs)} trajectories")
     print(runs["regime"].value_counts().reindex(REGIMES, fill_value=0).to_string())
     assert (relabel(runs, MIN_SYNCHRONY, MIN_RHYTHM) == runs["regime"]).all()
-    for synchrony, rhythm in ((0.5, 0.6), (0.7, 0.6), (0.6, 0.5), (0.6, 0.7)):
+    for synchrony, rhythm in ((0.5, 0.5), (0.7, 0.5), (0.6, 0.4), (0.6, 0.6)):
         changed = (relabel(runs, synchrony, rhythm) != runs["regime"]).sum()
         print(f"synchrony >= {synchrony}, rhythm >= {rhythm}: {changed} labels change")
     mixed = table.groupby(["alpha", "gamma", "side", "fixed_environment"]).size() > 1
