@@ -43,11 +43,11 @@ TROUGH_SEEDS = 6
 # Delays and hold times in rounds. 0 is the first window with f_C > 0.95 after one with f_C < 0.65.
 PATCH_SIZES = (1, 2, 3, 4, 6, 8, 12)
 PATCH_POINTS = {
-    0.5: dict(delays=(0, 250, 500, 750, 1000, 1250), holds=(10, 25, 50, 100, 200), hold=50, delay=1000),
-    0.1: dict(delays=(0, 1500, 3000, 4500, 6000, 7500), holds=(50, 125, 250, 500, 1000), hold=250, delay=6000),
+    0.5: dict(delays=(0, 125, 250, 375, 500, 750, 1000), holds=(10, 25, 50, 100, 200), hold=50, delay=750),
+    0.1: dict(delays=(0, 750, 1500, 2250, 3000, 4500, 6000), holds=(50, 125, 250, 500, 1000), hold=250, delay=4500),
 }
 PATCH_GAMMA = 0.996
-PATCH_SEEDS = 12
+PATCH_SEEDS = 30  # Many L = 50 seeds are in the wave state and give no global collapse.
 PATCH_CYCLES = {0.5: 4, 0.1: 2}
 FAR, SPREAD = 5, 25  # Propagated: 25 more collapsed sites than the control, over 5 cells away.
 
