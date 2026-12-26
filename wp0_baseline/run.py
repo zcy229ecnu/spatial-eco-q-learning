@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 from engine import BLOCK, DELTA, ROOT, advance, start
-from regimes import WAVE, classify, describe
+from regimes import MIN_RHYTHM, classify, describe
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / "checkpoints"
@@ -98,12 +98,9 @@ def collect(jobs):
     for job in jobs:
         with np.load(CACHE / job["name"], allow_pickle=False) as saved:
             row = json.loads(saved["row"].item())
-        row["regime"], row["subtype"] = classify(
-            row["local_sd"], row["synchrony"], [row[f"synchrony_w{k}"] for k in (1, 2, 3)],
-            row["rhythm"], row,
-        )
-        if row["regime"] == WAVE and not np.isfinite(row["defect_frames"]):
-            raise ValueError(f"{job['name']} has no phase statistics. Delete it and run again.")
+        if row["rhythm"] < MIN_RHYTHM:
+            row.update(phase_order=np.nan, defects_median=np.nan, defect_frames=np.nan, torus_frames=np.nan)
+        row["regime"], row["subtype"] = classify(row)
         rows.append(row)
     return pd.DataFrame(rows)
 

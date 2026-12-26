@@ -48,7 +48,8 @@ def describe_phase(phase_map, blocks=2_700, period=50, noise=0.0):
 def test_labels_on_constructed_fields():
     rows, columns = np.mgrid[:25, :25]
     flat = describe_phase(np.zeros((25, 25)), noise=0.01)
-    assert flat["regime"] == "synchronous" and flat["local_period_rounds"] == 2_500
+    assert (flat["regime"], flat["subtype"]) == ("synchronous", "periodic")
+    assert flat["local_period_rounds"] == 2_500
 
     plane = describe_phase(2 * np.pi * columns / 25)
     assert (plane["regime"], plane["subtype"]) == ("wave", "plane")

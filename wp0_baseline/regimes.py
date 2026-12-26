@@ -1,16 +1,17 @@
 """Assign one space-time regime to each trajectory before any averaging over seeds.
 
 The input is the late window of a run: cooperation fractions of 2 x 2 patches in 50-round
-blocks. Three numbers decide the label.
+blocks. The label follows from
 
 local_sd     Temporal SD of the smoothed local field, rms over the lattice.
 synchrony    SD of lattice-mean cooperation / local_sd. It is 1 when all sites move together
              and tends to 0 when local cycles cancel.
-rhythm       Height of the first main peak of the mean local autocorrelation. It is near 1 for
-             regular local cycles and near 0 when drops come at random times.
+rhythm       Height of the first main peak of the mean local autocorrelation. Among runs that
+             are out of step it separates waves (regular local cycles) from irregular activity.
 
-The global-trough test of learning_parameter_effects/analyze.py is reported but does not enter
-the label. Its cutoff on the interval CV splits seeds of the same kind at alpha = 0.1, gamma = 0.9.
+Synchronous runs are split into periodic and intermittent by the global-trough test of
+learning_parameter_effects/analyze.py. That split is one of degree: the interval CV varies
+continuously with gamma and L, so it is a subtype and not a regime.
 """
 
 from pathlib import Path
@@ -29,7 +30,8 @@ from diagnose import angle_difference, phase_metrics  # noqa: E402
 SMOOTHING = 1.0          # Gaussian SD in patches, i.e. two lattice sites.
 MIN_LOCAL_SD = 0.02      # Below this the local field is stationary up to exploration noise.
 MIN_SYNCHRONY = 0.60     # At or above this the lattice moves as one.
-MIN_RHYTHM = 0.50        # Local cycles repeat with a definite period.
+MIN_SWITCH = 0.30        # Change of synchrony between windows that counts as a change of state.
+MIN_RHYTHM = 0.60        # Local cycles repeat with a definite period.
 MIN_FRAME_SHARE = 0.50   # Share of phase maps with defects, or with a winding around the torus.
 PHASE_CYCLES = 30
 SAMPLES_PER_CYCLE = 40
@@ -106,20 +108,20 @@ def phase_structure(field, lag):
     }
 
 
-def classify(local_sd, synchrony, windows, rhythm, phase):
-    """Return the regime and its subtype."""
-    if local_sd < MIN_LOCAL_SD:
+def classify(row):
+    """Return the regime and its subtype from the statistics of one run."""
+    windows = [row[f"synchrony_w{k}"] for k in (1, 2, 3)]
+    if row["local_sd"] < MIN_LOCAL_SD:
         return STATIONARY, ""
-    if rhythm < MIN_RHYTHM:
-        return IRREGULAR, ""
-    together = np.asarray(windows) >= MIN_SYNCHRONY
-    if together.any() and not together.all():
+    if min(windows) < MIN_SYNCHRONY <= max(windows) and max(windows) - min(windows) >= MIN_SWITCH:
         return SWITCHING, ""
-    if synchrony >= MIN_SYNCHRONY:
-        return SYNCHRONOUS, ""
-    if phase["defect_frames"] >= MIN_FRAME_SHARE:
+    if row["synchrony"] >= MIN_SYNCHRONY:
+        return SYNCHRONOUS, "periodic" if row["near_periodic"] else "intermittent"
+    if row["rhythm"] < MIN_RHYTHM:
+        return IRREGULAR, ""
+    if row["defect_frames"] >= MIN_FRAME_SHARE:
         return WAVE, "spiral"
-    if phase["torus_frames"] >= MIN_FRAME_SHARE:
+    if row["torus_frames"] >= MIN_FRAME_SHARE:
         return WAVE, "plane"
     return WAVE, "unresolved"
 
@@ -139,14 +141,14 @@ def describe(trace, fields):
     synchrony = global_sd / local_sd if local_sd else 0.0
     if local_sd >= MIN_LOCAL_SD and lag >= 5 and rhythm >= MIN_RHYTHM:
         phase = phase_structure(field, lag)
-    regime, subtype = classify(local_sd, synchrony, windows, rhythm, phase)
     keep = ("rounds", "late_start", "cooperation_mean", "cooperation_p05", "cooperation_p95",
             "cooperation_span", "cooperation_min", "environment_mean", "drops",
             "median_gap_rounds", "gap_cv", "window_check", "near_periodic")
-    return {
-        "regime": regime, "subtype": subtype,
+    row = {
         **{name: summary[name] for name in keep},
         "local_sd": local_sd, "synchrony": synchrony,
         **{f"synchrony_w{k + 1}": value for k, value in enumerate(windows)},
         "rhythm": rhythm, "local_period_rounds": lag * BLOCK if lag else np.nan, **phase,
     }
+    regime, subtype = classify(row)
+    return {"regime": regime, "subtype": subtype, **row}
