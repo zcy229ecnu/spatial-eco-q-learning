@@ -1,0 +1,338 @@
+[
+  {
+    "seed": 4101,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54101,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "fe21c064fd3fb9997474bf747073dbf0ffabd8248a43ceff2b097b8317bbb1ab",
+    "q_min": -4.04394213518015,
+    "q_max": 1732.5363934159054,
+    "q_mean": 841.7780422565073,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "e16ad0ffb045348271b45aafb161b7d4d09e12ba70e39cdbca4377ffc1fd35ea",
+    "env_min": 0.9299999999999999,
+    "env_max": 1.0,
+    "env_mean": 0.9964240000000002,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "9466649e6a6ec1c612eb959cf793e427fa2b4f63e961c1765429f3d7b3af4aed",
+    "action_cooperation_count": 2015,
+    "action_digest_sha256": "e9abf2bd9de7f126f76ac6b64f447bc89a6b7d09bcc5f23ea8f738f39deded50",
+    "action_digest_first": [
+      14406190554817125102,
+      11645052478073060341,
+      3220687356789130716
+    ],
+    "action_digest_last": [
+      16146216208177666912,
+      2086339889865099735,
+      16843450124745718786
+    ],
+    "cooperation_mean": 0.89541533,
+    "environment_mean": 0.9982599121001021,
+    "cooperation_min": 0.79532,
+    "cooperation_max": 0.97828,
+    "cooperation_span": 0.13740319999999995,
+    "environment_min": 0.995724400000181,
+    "environment_max": 0.9999134400000068,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8815785199999999,
+    "full_environment_mean": 0.9826034497074878
+  },
+  {
+    "seed": 4102,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54102,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "ea38df03d5d8c212e5854f98fb33df513c2072567f4521cc5071a77d2ba115ac",
+    "q_min": -3.293536447446445,
+    "q_max": 1727.065841310688,
+    "q_mean": 877.1052726017737,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "4ccf555c05816ae0b2b4eda262b2628da6c07edff070de83d322eab41ab2e0e8",
+    "env_min": 0.94,
+    "env_max": 1.0,
+    "env_mean": 0.9974719999999999,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "f2466219bf32a218b2e048023a8011a7f64fb439594bde5238f0c66b622d0030",
+    "action_cooperation_count": 2141,
+    "action_digest_sha256": "103769f1e26111b2e5d3651f53ba654a71904b4f0b9db10d8b8dbdd74ddf57b7",
+    "action_digest_first": [
+      7869987193139371141,
+      12828877856570435061,
+      8577208692278632901
+    ],
+    "action_digest_last": [
+      5364022033649030393,
+      12471486959811349000,
+      16683574725263123274
+    ],
+    "cooperation_mean": 0.8961968066666667,
+    "environment_mean": 0.9981899601001025,
+    "cooperation_min": 0.818792,
+    "cooperation_max": 0.957856,
+    "cooperation_span": 0.08493240000000002,
+    "environment_min": 0.9954284800001368,
+    "environment_max": 0.9995930400000304,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8809511444444444,
+    "full_environment_mean": 0.9806348494364814
+  },
+  {
+    "seed": 4103,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54103,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "be0ae7ec4354ed158500e67f4075b54f0e9bc5e51892f70d14ca71bae54911dc",
+    "q_min": -3.3180463922744186,
+    "q_max": 1732.8590017550941,
+    "q_mean": 858.5357958974535,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "7457a791033ecdac844da8cdd92ae0815687e7d319b4c6ad2f5c10158ed579be",
+    "env_min": 1.0,
+    "env_max": 1.0,
+    "env_mean": 1.0,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "9043d3172d230fa739588d76b9e61cd24081139892b7934e6f5e730ea1efdcbb",
+    "action_cooperation_count": 2434,
+    "action_digest_sha256": "d5bb3765938d18a37b01e915779dd58d3ff58c953de263dbdc5977ea7dbf7744",
+    "action_digest_first": [
+      1099754072482751710,
+      18370886307602824095,
+      16906946891381311761
+    ],
+    "action_digest_last": [
+      14209948045181174423,
+      10873107903016191472,
+      10889724547814469387
+    ],
+    "cooperation_mean": 0.9100483733333334,
+    "environment_mean": 0.9984982488334129,
+    "cooperation_min": 0.55736,
+    "cooperation_max": 0.981256,
+    "cooperation_span": 0.4018212,
+    "environment_min": 0.9885514400005068,
+    "environment_max": 1.0,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8959736688888889,
+    "full_environment_mean": 0.9840884995360484
+  },
+  {
+    "seed": 4104,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54104,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "fd6a8b840e6e7b888f70eea2097b4702aa0b40b0a675e1f2fbe88512e3bfb19f",
+    "q_min": -3.4116438152690947,
+    "q_max": 1739.5595868099347,
+    "q_mean": 856.3268005752698,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "2506cac20e15bf63a1ce391cec36f4cc1398bdf56ed3c8f366c298f33908bfc9",
+    "env_min": 0.9199999999999999,
+    "env_max": 1.0,
+    "env_mean": 0.9906879999999999,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "3ddb772f27277d8ca3d6412e0fd7146d6b5bbd043764d2b246a9644b25149f2e",
+    "action_cooperation_count": 1456,
+    "action_digest_sha256": "27e56b7cb868e46a13047889bb385829d7b860f8cae8985f110641e07092763d",
+    "action_digest_first": [
+      3582157603016062394,
+      1822668235851883556,
+      12481455341877167288
+    ],
+    "action_digest_last": [
+      6714234314593259125,
+      6952934686494400194,
+      4061783003712063363
+    ],
+    "cooperation_mean": 0.9099685533333332,
+    "environment_mean": 0.9984958985000799,
+    "cooperation_min": 0.557832,
+    "cooperation_max": 0.98212,
+    "cooperation_span": 0.3984855999999999,
+    "environment_min": 0.9877769600005089,
+    "environment_max": 1.0,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8931488111111111,
+    "full_environment_mean": 0.9832410757134599
+  },
+  {
+    "seed": 4105,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54105,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "e41b6ffbd2b04d103c72169569188ea1f0e2f2b80ec1ad7b66745bcd7f7eed04",
+    "q_min": -3.9077318773315928,
+    "q_max": 1721.4828912166888,
+    "q_mean": 860.201827563097,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "7457a791033ecdac844da8cdd92ae0815687e7d319b4c6ad2f5c10158ed579be",
+    "env_min": 1.0,
+    "env_max": 1.0,
+    "env_mean": 1.0,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "b61d5950ab9487a91b973be79950154381c0974b42bd9e67a2c43c6c4fd0ea72",
+    "action_cooperation_count": 2438,
+    "action_digest_sha256": "bc21759e2e241d4809b86949d0c4ad46a5ffa0b9571ab956fa0b36bb5a35af91",
+    "action_digest_first": [
+      6862147735220640093,
+      10707017849011880529,
+      8962317181680126499
+    ],
+    "action_digest_last": [
+      13204338827762167884,
+      16915951647952344769,
+      856786782667301030
+    ],
+    "cooperation_mean": 0.9086756733333334,
+    "environment_mean": 0.9984967294667483,
+    "cooperation_min": 0.558464,
+    "cooperation_max": 0.982016,
+    "cooperation_span": 0.402014,
+    "environment_min": 0.9892484000005175,
+    "environment_max": 1.0,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8947394222222222,
+    "full_environment_mean": 0.982895172803277
+  },
+  {
+    "seed": 4106,
+    "theta": 1.0,
+    "R": 0,
+    "S": 1,
+    "rounds": 180000,
+    "previous_rounds": 0,
+    "new_rounds": 180000,
+    "rng_seed": 54106,
+    "seed_policy": "continuation interval seed = seed + 50000 + previous_rounds",
+    "resumed": false,
+    "q_shape": [
+      2500,
+      3,
+      2
+    ],
+    "q_sha256": "71f1ea1b31175a0c3d0ca2400520476dd6ae1cc82329a2dde6377a9b36be9bd7",
+    "q_min": -3.4756962990865476,
+    "q_max": 1728.764987253038,
+    "q_mean": 851.447098288625,
+    "env_shape": [
+      2500
+    ],
+    "env_sha256": "39e6a7acf243b0b40fd5848b30b8bb7177f0bc5f18a6a24b470923e959fdbf13",
+    "env_min": 0.95,
+    "env_max": 1.0,
+    "env_mean": 0.998948,
+    "action_shape": [
+      2500
+    ],
+    "action_sha256": "3199c1a6b1464a59adce4f3c0af4fc586b0a63bfaaa23aba4b6354fe28b9efca",
+    "action_cooperation_count": 2321,
+    "action_digest_sha256": "2a6369b717d8b86bdb543de369dc2fdaa293bbd95941bcf1a60120cf6b932e50",
+    "action_digest_first": [
+      2286483695065024909,
+      13145661635612416656,
+      2983435400788058858
+    ],
+    "action_digest_last": [
+      1166001662069415221,
+      15840192817539417599,
+      10128365014866857031
+    ],
+    "cooperation_mean": 0.8958932066666667,
+    "environment_mean": 0.9982270477667692,
+    "cooperation_min": 0.80036,
+    "cooperation_max": 0.969,
+    "cooperation_span": 0.12629879999999993,
+    "environment_min": 0.9951908000001766,
+    "environment_max": 0.999732240000018,
+    "late_start": 60000,
+    "observed_rounds": 120000,
+    "window_check": true,
+    "full_cooperation_mean": 0.8825115977777778,
+    "full_environment_mean": 0.9829277183285244
+  }
+]

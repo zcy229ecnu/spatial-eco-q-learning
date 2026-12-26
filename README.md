@@ -88,6 +88,30 @@ python learning_parameter_effects/analyze.py
 python learning_parameter_effects/figures.py
 ```
 
+## Issue #5 Week 1 reproduction
+
+`learning_parameter_effects/week1_reproduce.py` exposes the reward path `R`
+and state path `S` as explicit switches. It verifies the `R=S=1` kernel
+against `advance_fixed` under the same Numba random stream, checks that unused
+Q rows cannot affect single-row runs, and compares block action digests for
+the `00` condition across theta values.
+
+The original short run and the theta `0.60` long run can be reproduced with
+
+```bash
+python learning_parameter_effects/week1_reproduce.py --rounds 180000 --workers 32
+python learning_parameter_effects/week1_reproduce.py --theta 0.60 --rounds 900000 --workers 32
+python learning_parameter_effects/week1_summary.py
+```
+
+Each condition writes a CSV and JSON record for six seeds. The JSON records
+include Q, environment, final-action, block-action-digest, seed, and random
+stream metadata. The NPZ beside each record stores the full final Q,
+environment, state, action, block trace, and action digest arrays. Direct runs
+seed once per trajectory with `seed + 50000`. A resumed interval is explicit
+with `--resume` and uses `seed + 50000 + previous_rounds`, matching the scan
+continuation convention.
+
 完整扫描包含 8 个学习率、16 个折扣因子和 3 个种子。最长的组合运行 1,260 万轮。每条轨迹取后期约三分之二的样本，分为三个等长窗口，检查合作率均值、合作率标准差和平均环境的变化。每个组合的检查点存放在 `learning_parameter_effects/checkpoints/`，统计表和图像保存在各脚本所在目录。
 
 **Q 值、空间相位和团簇**
