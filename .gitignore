@@ -31,3 +31,5 @@ figure_checks/
 !p0_causal_scaling/results/*.png
 !p0_multistability_fss/results/*.csv
 !p0_multistability_fss/results/*.png
+!p1_dilemma_eco_coupling/results/*.csv
+!p1_dilemma_eco_coupling/results/*.png

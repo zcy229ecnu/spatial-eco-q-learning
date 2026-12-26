@@ -117,6 +117,77 @@ def initialize_legacy(
     return q, action, state, env
 
 
+def initialize_regime_state(
+    neighbors: np.ndarray,
+    seed: int,
+    mode: str = "random",
+    r_min: float = R_MIN,
+    r_max: float = R_MAX,
+    gamma: float = 0.9,
+    epsilon: float = EPSILON,
+    cost: float = COST,
+    reverse_feedback: bool = False,
+    fc0: float = 0.5,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Deterministic initializer supporting random, low, high, and half-lattice stripe regimes.
+
+    Matches the local Bellman-consistent branch initialization of coexistence_current/ and
+    ratio_transition_current/ while generalizing cleanly to arbitrary gamma, r_min, r_max,
+    and Weitz reverse feedback.
+    """
+    q, action, state, env = initialize_state(
+        neighbors, seed, fc0=fc0, env_init="uniform", q_init="standard_normal"
+    )
+    if mode == "random":
+        return q, action, state, env
+
+    inv_one_minus_gamma = 1.0 / max(1e-3, 1.0 - float(gamma))
+    r_low_env = float(r_max if reverse_feedback else r_min)
+    r_high_env = float(r_min if reverse_feedback else r_max)
+
+    if mode == "low":
+        env[:] = 0.0
+        action[:] = 0
+        state[:] = 0
+        p_c = 0.5 * float(epsilon)
+        adv_low = (0.2 * r_low_env - 1.0) * float(cost)
+        expected_d = r_low_env * float(cost) * (0.8 * p_c)
+        q[:, 0, 0] = expected_d * inv_one_minus_gamma
+        q[:, 0, 1] = q[:, 0, 0] + min(-0.02, adv_low)
+    elif mode == "high":
+        env[:] = 1.0
+        action[:] = 1
+        state[:] = 2
+        p_c = 1.0 - 0.5 * float(epsilon)
+        adv_high = (0.2 * r_high_env - 1.0) * float(cost)
+        expected_c = r_high_env * float(cost) * (0.2 + 0.8 * p_c) - float(cost)
+        q[:, 2, 1] = expected_c * inv_one_minus_gamma
+        q[:, 2, 0] = q[:, 2, 1] - max(0.02, adv_high)
+    elif mode == "stripe":
+        n_agents = len(neighbors)
+        side = int(round(math.sqrt(n_agents)))
+        if side * side != n_agents:
+            raise ValueError(f"stripe initializer requires square lattice, got N={n_agents}.")
+        sites = np.arange(n_agents, dtype=np.int32)
+        coop_mask = (sites % side) < (side // 2)
+        action[:] = coop_mask.astype(np.int32)
+        env[:] = coop_mask.astype(np.float64)
+        state[:] = (2 * coop_mask).astype(np.int32)
+        groups = np.column_stack([sites, neighbors])
+        p = 0.5 * float(epsilon) + (1.0 - float(epsilon)) * action
+        r_site = r_low_env + (r_high_env - r_low_env) * env
+        shares = r_site * float(cost) * p[groups].mean(axis=1)
+        advantage = r_site[groups].mean(axis=1) * 0.2 * float(cost) - float(cost)
+        expected = shares[groups].mean(axis=1) - float(cost) * p + (action - p) * advantage
+        q[sites, state, 0] = expected * inv_one_minus_gamma - action * advantage
+        q[sites, state, 1] = expected * inv_one_minus_gamma + (1 - action) * advantage
+    else:
+        raise ValueError(
+            f"Unsupported mode={mode!r}; use 'random', 'low', 'high', or 'stripe'."
+        )
+    return q, action, state, env
+
+
 def initialize_state(
     neighbors: np.ndarray,
     seed: int,
@@ -150,6 +221,77 @@ def initialize_state(
         (env >= (1.0 / 3.0)).astype(np.int32)
         + (env >= (2.0 / 3.0)).astype(np.int32)
     )
+    return q, action, state, env
+
+
+def initialize_regime_state(
+    neighbors: np.ndarray,
+    seed: int,
+    mode: str = "random",
+    r_min: float = R_MIN,
+    r_max: float = R_MAX,
+    gamma: float = 0.9,
+    epsilon: float = EPSILON,
+    cost: float = COST,
+    reverse_feedback: bool = False,
+    fc0: float = 0.5,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Deterministic initializer supporting random, low, high, and half-lattice stripe regimes.
+
+    Matches the local Bellman-consistent branch initialization of coexistence_current/ and
+    ratio_transition_current/ while generalizing cleanly to arbitrary gamma, r_min, r_max,
+    and Weitz reverse feedback.
+    """
+    q, action, state, env = initialize_state(
+        neighbors, seed, fc0=fc0, env_init="uniform", q_init="standard_normal"
+    )
+    if mode == "random":
+        return q, action, state, env
+
+    inv_one_minus_gamma = 1.0 / max(1e-3, 1.0 - float(gamma))
+    r_low_env = float(r_max if reverse_feedback else r_min)
+    r_high_env = float(r_min if reverse_feedback else r_max)
+
+    if mode == "low":
+        env[:] = 0.0
+        action[:] = 0
+        state[:] = 0
+        p_c = 0.5 * float(epsilon)
+        adv_low = (0.2 * r_low_env - 1.0) * float(cost)
+        expected_d = r_low_env * float(cost) * (0.8 * p_c)
+        q[:, 0, 0] = expected_d * inv_one_minus_gamma
+        q[:, 0, 1] = q[:, 0, 0] + min(-0.02, adv_low)
+    elif mode == "high":
+        env[:] = 1.0
+        action[:] = 1
+        state[:] = 2
+        p_c = 1.0 - 0.5 * float(epsilon)
+        adv_high = (0.2 * r_high_env - 1.0) * float(cost)
+        expected_c = r_high_env * float(cost) * (0.2 + 0.8 * p_c) - float(cost)
+        q[:, 2, 1] = expected_c * inv_one_minus_gamma
+        q[:, 2, 0] = q[:, 2, 1] - max(0.02, adv_high)
+    elif mode == "stripe":
+        n_agents = len(neighbors)
+        side = int(round(math.sqrt(n_agents)))
+        if side * side != n_agents:
+            raise ValueError(f"stripe initializer requires square lattice, got N={n_agents}.")
+        sites = np.arange(n_agents, dtype=np.int32)
+        coop_mask = (sites % side) < (side // 2)
+        action[:] = coop_mask.astype(np.int32)
+        env[:] = coop_mask.astype(np.float64)
+        state[:] = (2 * coop_mask).astype(np.int32)
+        groups = np.column_stack([sites, neighbors])
+        p = 0.5 * float(epsilon) + (1.0 - float(epsilon)) * action
+        r_site = r_low_env + (r_high_env - r_low_env) * env
+        shares = r_site * float(cost) * p[groups].mean(axis=1)
+        advantage = r_site[groups].mean(axis=1) * 0.2 * float(cost) - float(cost)
+        expected = shares[groups].mean(axis=1) - float(cost) * p + (action - p) * advantage
+        q[sites, state, 0] = expected * inv_one_minus_gamma - action * advantage
+        q[sites, state, 1] = expected * inv_one_minus_gamma + (1 - action) * advantage
+    else:
+        raise ValueError(
+            f"Unsupported mode={mode!r}; use 'random', 'low', 'high', or 'stripe'."
+        )
     return q, action, state, env
 
 
@@ -989,3 +1131,584 @@ def record_spatial_fields_batch(
             r_min, r_max, cost, total_rounds, record_start, block, counts[idx],
         )
     return traces, counts
+
+
+@njit
+def advance_eco_blocks(
+    q: np.ndarray,
+    action: np.ndarray,
+    state: np.ndarray,
+    env: np.ndarray,
+    neighbors: np.ndarray,
+    alpha: float,
+    gamma: float,
+    epsilon: float,
+    theta: float,
+    delta: float,
+    diffusion: float,
+    r_min: float,
+    r_max: float,
+    cost: float,
+    rounds: int,
+    block: int = BLOCK,
+    reverse_feedback: bool = False,
+    counterfactual: bool = False,
+    tail_start: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Rich eco-evolutionary PGG kernel with diffusion, reverse (Weitz) feedback, and counterfactual mode.
+
+    Returns:
+      trace: shape (rounds // block, 7) with columns
+        [0] fc, [1] env_mean, [2] p_s0, [3] p_s1, [4] p_s2, [5] state_switch_rate, [6] greedy_c
+      greedy_occ: shape (N,) int32 count of rounds with t >= tail_start where Q(i, s, C) > Q(i, s, D).
+    """
+    size = len(action)
+    threshold = 1.0 / (1.0 + theta)
+    old_weight = 1.0 - alpha
+    share = np.empty(size, dtype=np.float64)
+    r_local = np.empty(size, dtype=np.float64)
+    env_new = np.empty(size, dtype=np.float64)
+    local_coop_arr = np.empty(size, dtype=np.float64)
+    lap_arr = np.empty(size, dtype=np.float64)
+    greedy_occ = np.zeros(size, dtype=np.int32)
+    n_blocks = rounds // block
+    trace = np.empty((n_blocks, 7), dtype=np.float64)
+    r_span = r_max - r_min
+    round_idx = 0
+
+    for b in range(n_blocks):
+        cooperation_total = 0
+        environment_total = 0.0
+        s0_total = 0
+        s1_total = 0
+        s2_total = 0
+        switch_total = 0
+        greedy_total = 0
+        for _ in range(block):
+            in_tail = round_idx >= tail_start
+            for i in range(size):
+                s = state[i]
+                prefers_c = 1 if q[i, s, 1] > q[i, s, 0] else 0
+                greedy_total += prefers_c
+                if in_tail:
+                    greedy_occ[i] += prefers_c
+                if np.random.random() < epsilon:
+                    chosen = np.random.randint(0, 2)
+                else:
+                    chosen = prefers_c
+                action[i] = chosen
+                cooperation_total += chosen
+
+            if diffusion > 0.0:
+                for i in range(size):
+                    count = (
+                        action[i]
+                        + action[neighbors[i, 0]]
+                        + action[neighbors[i, 1]]
+                        + action[neighbors[i, 2]]
+                        + action[neighbors[i, 3]]
+                    )
+                    local_cooperation = 0.2 * count
+                    local_coop_arr[i] = local_cooperation
+                    env_i = env[i]
+                    if reverse_feedback:
+                        rl = r_max - r_span * env_i
+                    else:
+                        rl = r_min + r_span * env_i
+                    r_local[i] = rl
+                    share[i] = rl * cost * local_cooperation
+                    lap = (
+                        env[neighbors[i, 0]]
+                        + env[neighbors[i, 1]]
+                        + env[neighbors[i, 2]]
+                        + env[neighbors[i, 3]]
+                        - 4.0 * env_i
+                    )
+                    lap_arr[i] = lap
+                    n_next = env_i + delta * (local_cooperation - threshold) + diffusion * lap
+                    env_new[i] = min(1.0, max(0.0, n_next))
+            else:
+                for i in range(size):
+                    count = (
+                        action[i]
+                        + action[neighbors[i, 0]]
+                        + action[neighbors[i, 1]]
+                        + action[neighbors[i, 2]]
+                        + action[neighbors[i, 3]]
+                    )
+                    local_cooperation = 0.2 * count
+                    local_coop_arr[i] = local_cooperation
+                    env_i = env[i]
+                    if reverse_feedback:
+                        rl = r_max - r_span * env_i
+                    else:
+                        rl = r_min + r_span * env_i
+                    r_local[i] = rl
+                    share[i] = rl * cost * local_cooperation
+                    if delta != 0.0:
+                        n_next = env_i + delta * (local_cooperation - threshold)
+                        env_new[i] = min(1.0, max(0.0, n_next))
+                    else:
+                        env_new[i] = env_i
+
+            for i in range(size):
+                gross = (
+                    share[i]
+                    + share[neighbors[i, 0]]
+                    + share[neighbors[i, 1]]
+                    + share[neighbors[i, 2]]
+                    + share[neighbors[i, 3]]
+                )
+                s = state[i]
+                chosen = action[i]
+                reward = 0.2 * gross - cost * chosen
+                n_next = env_new[i]
+                sn = int(n_next >= 1.0 / 3.0) + int(n_next >= 2.0 / 3.0)
+                best_next = max(q[i, sn, 0], q[i, sn, 1])
+
+                if counterfactual:
+                    other = 1 - chosen
+                    r_bar = 0.2 * (
+                        r_local[i]
+                        + r_local[neighbors[i, 0]]
+                        + r_local[neighbors[i, 1]]
+                        + r_local[neighbors[i, 2]]
+                        + r_local[neighbors[i, 3]]
+                    )
+                    delta_pi = cost * (0.2 * r_bar - 1.0)
+                    reward_other = reward + (1.0 - 2.0 * chosen) * delta_pi
+                    if delta != 0.0 or diffusion > 0.0:
+                        lc_other = local_coop_arr[i] + 0.2 * (1.0 - 2.0 * chosen)
+                        lap_i = lap_arr[i] if diffusion > 0.0 else 0.0
+                        n_other = env[i] + delta * (lc_other - threshold) + diffusion * lap_i
+                        n_other = min(1.0, max(0.0, n_other))
+                        sn_other = int(n_other >= 1.0 / 3.0) + int(n_other >= 2.0 / 3.0)
+                        best_next_other = max(q[i, sn_other, 0], q[i, sn_other, 1])
+                    else:
+                        best_next_other = best_next
+                    q[i, s, chosen] = old_weight * q[i, s, chosen] + alpha * (reward + gamma * best_next)
+                    q[i, s, other] = old_weight * q[i, s, other] + alpha * (reward_other + gamma * best_next_other)
+                else:
+                    q[i, s, chosen] = old_weight * q[i, s, chosen] + alpha * (reward + gamma * best_next)
+
+                if sn != s:
+                    switch_total += 1
+                state[i] = sn
+                env[i] = n_next
+                if sn == 0:
+                    s0_total += 1
+                elif sn == 1:
+                    s1_total += 1
+                else:
+                    s2_total += 1
+                environment_total += n_next
+
+            round_idx += 1
+
+        denom = float(size * block)
+        trace[b, 0] = cooperation_total / denom
+        trace[b, 1] = environment_total / denom
+        trace[b, 2] = s0_total / denom
+        trace[b, 3] = s1_total / denom
+        trace[b, 4] = s2_total / denom
+        trace[b, 5] = switch_total / denom
+        trace[b, 6] = greedy_total / denom
+    return trace, greedy_occ
+
+
+@njit(parallel=True)
+def advance_eco_blocks_batch(
+    q: np.ndarray,
+    actions: np.ndarray,
+    states: np.ndarray,
+    env: np.ndarray,
+    neighbors: np.ndarray,
+    alphas: np.ndarray,
+    gammas: np.ndarray,
+    epsilons: np.ndarray,
+    thetas: np.ndarray,
+    deltas: np.ndarray,
+    diffusions: np.ndarray,
+    r_mins: np.ndarray,
+    r_maxs: np.ndarray,
+    reverse_flags: np.ndarray,
+    counterfactual_flags: np.ndarray,
+    random_seeds: np.ndarray,
+    rounds: int,
+    block: int = BLOCK,
+    cost: float = COST,
+    tail_start: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Run heterogeneous eco-coupling trajectories in parallel across Numba threads."""
+    n_runs = len(random_seeds)
+    n_agents = len(neighbors)
+    traces = np.empty((n_runs, rounds // block, 7), dtype=np.float64)
+    greedy_occ = np.empty((n_runs, n_agents), dtype=np.int32)
+    for idx in prange(n_runs):
+        seed_numba(random_seeds[idx])
+        tr, occ = advance_eco_blocks(
+            q[idx], actions[idx], states[idx], env[idx], neighbors,
+            alphas[idx], gammas[idx], epsilons[idx], thetas[idx], deltas[idx],
+            diffusions[idx], r_mins[idx], r_maxs[idx], cost, rounds, block,
+            bool(reverse_flags[idx]), bool(counterfactual_flags[idx]), tail_start,
+        )
+        traces[idx] = tr
+        greedy_occ[idx] = occ
+    return traces, greedy_occ
+
+
+@njit
+def _advance_record_eco_fields(
+    q: np.ndarray,
+    action: np.ndarray,
+    state: np.ndarray,
+    env: np.ndarray,
+    neighbors: np.ndarray,
+    alpha: float,
+    gamma: float,
+    epsilon: float,
+    theta: float,
+    delta: float,
+    diffusion: float,
+    r_min: float,
+    r_max: float,
+    cost: float,
+    total_rounds: int,
+    record_start: int,
+    block: int,
+    reverse_feedback: bool,
+    counterfactual: bool,
+    counts_out: np.ndarray,
+    env_out: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Evolve eco-coupled model, recording block traces, 2D cooperation counts, and 2D env fields."""
+    size = len(action)
+    threshold = 1.0 / (1.0 + theta)
+    old_weight = 1.0 - alpha
+    share = np.empty(size, dtype=np.float64)
+    r_local = np.empty(size, dtype=np.float64)
+    env_new = np.empty(size, dtype=np.float64)
+    local_coop_arr = np.empty(size, dtype=np.float64)
+    lap_arr = np.empty(size, dtype=np.float64)
+    env_block_sum = np.empty(size, dtype=np.float64)
+    greedy_occ = np.zeros(size, dtype=np.int32)
+    n_blocks = total_rounds // block
+    start_block = record_start // block
+    trace = np.empty((n_blocks, 7), dtype=np.float64)
+    r_span = r_max - r_min
+    inv_block = 1.0 / float(block)
+
+    for b in range(n_blocks):
+        recording = b >= start_block
+        out_idx = b - start_block
+        if recording:
+            for i in range(size):
+                counts_out[out_idx, i] = 0
+                env_block_sum[i] = 0.0
+        cooperation_total = 0
+        environment_total = 0.0
+        s0_total = 0
+        s1_total = 0
+        s2_total = 0
+        switch_total = 0
+        greedy_total = 0
+
+        for _ in range(block):
+            for i in range(size):
+                s = state[i]
+                prefers_c = 1 if q[i, s, 1] > q[i, s, 0] else 0
+                greedy_total += prefers_c
+                if recording:
+                    greedy_occ[i] += prefers_c
+                if np.random.random() < epsilon:
+                    chosen = np.random.randint(0, 2)
+                else:
+                    chosen = prefers_c
+                action[i] = chosen
+                cooperation_total += chosen
+                if recording:
+                    counts_out[out_idx, i] += chosen
+
+            if diffusion > 0.0:
+                for i in range(size):
+                    count = (
+                        action[i]
+                        + action[neighbors[i, 0]]
+                        + action[neighbors[i, 1]]
+                        + action[neighbors[i, 2]]
+                        + action[neighbors[i, 3]]
+                    )
+                    local_cooperation = 0.2 * count
+                    local_coop_arr[i] = local_cooperation
+                    env_i = env[i]
+                    rl = (r_max - r_span * env_i) if reverse_feedback else (r_min + r_span * env_i)
+                    r_local[i] = rl
+                    share[i] = rl * cost * local_cooperation
+                    lap = (
+                        env[neighbors[i, 0]]
+                        + env[neighbors[i, 1]]
+                        + env[neighbors[i, 2]]
+                        + env[neighbors[i, 3]]
+                        - 4.0 * env_i
+                    )
+                    lap_arr[i] = lap
+                    n_next = env_i + delta * (local_cooperation - threshold) + diffusion * lap
+                    env_new[i] = min(1.0, max(0.0, n_next))
+            else:
+                for i in range(size):
+                    count = (
+                        action[i]
+                        + action[neighbors[i, 0]]
+                        + action[neighbors[i, 1]]
+                        + action[neighbors[i, 2]]
+                        + action[neighbors[i, 3]]
+                    )
+                    local_cooperation = 0.2 * count
+                    local_coop_arr[i] = local_cooperation
+                    env_i = env[i]
+                    rl = (r_max - r_span * env_i) if reverse_feedback else (r_min + r_span * env_i)
+                    r_local[i] = rl
+                    share[i] = rl * cost * local_cooperation
+                    if delta != 0.0:
+                        n_next = env_i + delta * (local_cooperation - threshold)
+                        env_new[i] = min(1.0, max(0.0, n_next))
+                    else:
+                        env_new[i] = env_i
+
+            for i in range(size):
+                gross = (
+                    share[i]
+                    + share[neighbors[i, 0]]
+                    + share[neighbors[i, 1]]
+                    + share[neighbors[i, 2]]
+                    + share[neighbors[i, 3]]
+                )
+                s = state[i]
+                chosen = action[i]
+                reward = 0.2 * gross - cost * chosen
+                n_next = env_new[i]
+                sn = int(n_next >= 1.0 / 3.0) + int(n_next >= 2.0 / 3.0)
+                best_next = max(q[i, sn, 0], q[i, sn, 1])
+
+                if counterfactual:
+                    other = 1 - chosen
+                    r_bar = 0.2 * (
+                        r_local[i]
+                        + r_local[neighbors[i, 0]]
+                        + r_local[neighbors[i, 1]]
+                        + r_local[neighbors[i, 2]]
+                        + r_local[neighbors[i, 3]]
+                    )
+                    delta_pi = cost * (0.2 * r_bar - 1.0)
+                    reward_other = reward + (1.0 - 2.0 * chosen) * delta_pi
+                    if delta != 0.0 or diffusion > 0.0:
+                        lc_other = local_coop_arr[i] + 0.2 * (1.0 - 2.0 * chosen)
+                        lap_i = lap_arr[i] if diffusion > 0.0 else 0.0
+                        n_other = env[i] + delta * (lc_other - threshold) + diffusion * lap_i
+                        n_other = min(1.0, max(0.0, n_other))
+                        sn_other = int(n_other >= 1.0 / 3.0) + int(n_other >= 2.0 / 3.0)
+                        best_next_other = max(q[i, sn_other, 0], q[i, sn_other, 1])
+                    else:
+                        best_next_other = best_next
+                    q[i, s, chosen] = old_weight * q[i, s, chosen] + alpha * (reward + gamma * best_next)
+                    q[i, s, other] = old_weight * q[i, s, other] + alpha * (reward_other + gamma * best_next_other)
+                else:
+                    q[i, s, chosen] = old_weight * q[i, s, chosen] + alpha * (reward + gamma * best_next)
+
+                if sn != s:
+                    switch_total += 1
+                state[i] = sn
+                env[i] = n_next
+                if sn == 0:
+                    s0_total += 1
+                elif sn == 1:
+                    s1_total += 1
+                else:
+                    s2_total += 1
+                environment_total += n_next
+                if recording:
+                    env_block_sum[i] += n_next
+
+        if recording:
+            for i in range(size):
+                env_out[out_idx, i] = np.float32(env_block_sum[i] * inv_block)
+        denom = float(size * block)
+        trace[b, 0] = cooperation_total / denom
+        trace[b, 1] = environment_total / denom
+        trace[b, 2] = s0_total / denom
+        trace[b, 3] = s1_total / denom
+        trace[b, 4] = s2_total / denom
+        trace[b, 5] = switch_total / denom
+        trace[b, 6] = greedy_total / denom
+
+    return trace, greedy_occ
+
+
+@njit(parallel=True)
+def record_eco_fields_batch(
+    q: np.ndarray,
+    actions: np.ndarray,
+    states: np.ndarray,
+    env: np.ndarray,
+    neighbors: np.ndarray,
+    alphas: np.ndarray,
+    gammas: np.ndarray,
+    epsilons: np.ndarray,
+    thetas: np.ndarray,
+    deltas: np.ndarray,
+    diffusions: np.ndarray,
+    r_mins: np.ndarray,
+    r_maxs: np.ndarray,
+    reverse_flags: np.ndarray,
+    counterfactual_flags: np.ndarray,
+    random_seeds: np.ndarray,
+    total_rounds: int,
+    record_start: int,
+    block: int = BLOCK,
+    cost: float = COST,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Run batch of eco-coupled trajectories and record 2D cooperation counts & env fields."""
+    n_runs = len(random_seeds)
+    n_agents = len(neighbors)
+    rec_blocks = (total_rounds - record_start) // block
+    traces = np.empty((n_runs, total_rounds // block, 7), dtype=np.float64)
+    counts = np.empty((n_runs, rec_blocks, n_agents), dtype=np.uint8)
+    env_fields = np.empty((n_runs, rec_blocks, n_agents), dtype=np.float32)
+    greedy_occ = np.empty((n_runs, n_agents), dtype=np.int32)
+    for idx in prange(n_runs):
+        seed_numba(random_seeds[idx])
+        tr, occ = _advance_record_eco_fields(
+            q[idx], actions[idx], states[idx], env[idx], neighbors,
+            alphas[idx], gammas[idx], epsilons[idx], thetas[idx], deltas[idx],
+            diffusions[idx], r_mins[idx], r_maxs[idx], cost,
+            total_rounds, record_start, block,
+            bool(reverse_flags[idx]), bool(counterfactual_flags[idx]),
+            counts[idx], env_fields[idx],
+        )
+        traces[idx] = tr
+        greedy_occ[idx] = occ
+    return traces, counts, env_fields, greedy_occ
+
+
+@njit
+def advance_global_pool_eco(
+    q: np.ndarray,
+    action: np.ndarray,
+    neighbors: np.ndarray,
+    alpha: float,
+    gamma: float,
+    epsilon: float,
+    theta: float,
+    delta: float,
+    r_min: float,
+    r_max: float,
+    cost: float,
+    rounds: int,
+    reverse_feedback: bool = True,
+    counterfactual: bool = False,
+    n_init: float = 0.5,
+) -> np.ndarray:
+    """Global-pool (D -> infinity, Weitz et al. 2016) shared-resource kernel returning round-by-round trace.
+
+    Returns array of shape (rounds, 7): [fc, n_global, is_s0, is_s1, is_s2, state_switch, greedy_c].
+    """
+    size = len(action)
+    threshold = 1.0 / (1.0 + theta)
+    old_weight = 1.0 - alpha
+    share = np.empty(size, dtype=np.float64)
+    trace = np.empty((rounds, 7), dtype=np.float64)
+    r_span = r_max - r_min
+    n_global = n_init
+    s_global = int(n_global >= 1.0 / 3.0) + int(n_global >= 2.0 / 3.0)
+    inv_size = 1.0 / float(size)
+
+    for t in range(rounds):
+        coop_sum = 0
+        greedy_sum = 0
+        for i in range(size):
+            prefers_c = 1 if q[i, s_global, 1] > q[i, s_global, 0] else 0
+            greedy_sum += prefers_c
+            if np.random.random() < epsilon:
+                chosen = np.random.randint(0, 2)
+            else:
+                chosen = prefers_c
+            action[i] = chosen
+            coop_sum += chosen
+
+        fc_step = coop_sum * inv_size
+        r_loc = (r_max - r_span * n_global) if reverse_feedback else (r_min + r_span * n_global)
+        for i in range(size):
+            cnt = (
+                action[i]
+                + action[neighbors[i, 0]]
+                + action[neighbors[i, 1]]
+                + action[neighbors[i, 2]]
+                + action[neighbors[i, 3]]
+            )
+            share[i] = r_loc * cost * (0.2 * cnt)
+
+        n_next = min(1.0, max(0.0, n_global + delta * (fc_step - threshold)))
+        sn = int(n_next >= 1.0 / 3.0) + int(n_next >= 2.0 / 3.0)
+        sw = 1.0 if sn != s_global else 0.0
+        delta_pi = cost * (0.2 * r_loc - 1.0)
+
+        for i in range(size):
+            gross = (
+                share[i]
+                + share[neighbors[i, 0]]
+                + share[neighbors[i, 1]]
+                + share[neighbors[i, 2]]
+                + share[neighbors[i, 3]]
+            )
+            chosen = action[i]
+            reward = 0.2 * gross - cost * chosen
+            best_next = max(q[i, sn, 0], q[i, sn, 1])
+            q[i, s_global, chosen] = old_weight * q[i, s_global, chosen] + alpha * (reward + gamma * best_next)
+            if counterfactual:
+                other = 1 - chosen
+                reward_other = reward + (1.0 - 2.0 * chosen) * delta_pi
+                q[i, s_global, other] = old_weight * q[i, s_global, other] + alpha * (reward_other + gamma * best_next)
+
+        n_global = n_next
+        s_global = sn
+        trace[t, 0] = fc_step
+        trace[t, 1] = n_global
+        trace[t, 2] = 1.0 if sn == 0 else 0.0
+        trace[t, 3] = 1.0 if sn == 1 else 0.0
+        trace[t, 4] = 1.0 if sn == 2 else 0.0
+        trace[t, 5] = sw
+        trace[t, 6] = greedy_sum * inv_size
+    return trace
+
+
+@njit(parallel=True)
+def advance_global_pool_eco_batch(
+    q: np.ndarray,
+    actions: np.ndarray,
+    neighbors: np.ndarray,
+    alphas: np.ndarray,
+    gammas: np.ndarray,
+    epsilons: np.ndarray,
+    thetas: np.ndarray,
+    deltas: np.ndarray,
+    r_mins: np.ndarray,
+    r_maxs: np.ndarray,
+    reverse_flags: np.ndarray,
+    counterfactual_flags: np.ndarray,
+    random_seeds: np.ndarray,
+    rounds: int,
+    cost: float = COST,
+    n_init: float = 0.5,
+) -> np.ndarray:
+    """Run global-pool (D -> infinity) eco-coupled trajectories in parallel."""
+    n_runs = len(random_seeds)
+    traces = np.empty((n_runs, rounds, 7), dtype=np.float64)
+    for idx in prange(n_runs):
+        seed_numba(random_seeds[idx])
+        traces[idx] = advance_global_pool_eco(
+            q[idx], actions[idx], neighbors,
+            alphas[idx], gammas[idx], epsilons[idx], thetas[idx], deltas[idx],
+            r_mins[idx], r_maxs[idx], cost, rounds,
+            bool(reverse_flags[idx]), bool(counterfactual_flags[idx]), n_init,
+        )
+    return traces
