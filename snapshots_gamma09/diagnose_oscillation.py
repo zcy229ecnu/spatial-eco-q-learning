@@ -3,59 +3,32 @@
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
 from pathlib import Path
+import sys
 import time
 
-import nbformat
 import numpy as np
 from scipy.signal import find_peaks
 
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOK = HERE.parent / "plot_spatial_snapshots.ipynb"
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma,
+    advance_at_gamma_intervention,
+    init_neighbor,
+    initialize_branch_legacy,
+    seed_numba,
+)
+
 CASES = ("full", "fixed_environment", "fixed_q", "fixed_neighbor_contributions")
 DURATION = 180_000
 BURN = 100_000
 BRANCH_SEED = 2027
 BLOCK = 250
 EMPTY_TIMES = np.empty(0, dtype=np.int64)
-
-
-def read_model(cut_neighbors=False, record_q=False):
-    notebook = nbformat.read(NOTEBOOK, as_version=4)
-    source = next(cell.source for cell in notebook.cells if cell.cell_type == "code")
-    assert source.count("USE_PARALLEL = True") == 1
-    source = source.replace("USE_PARALLEL = True", "USE_PARALLEL = False", 1)
-    if cut_neighbors:
-        line = "            reward[i] = share_sum * 0.2 - c_cost * action[i]\n"
-        assert source.count(line) == 1
-        source = source.replace(
-            line,
-            "            reward[i] = r_max * c_cost * (4.0 * (1.0 - epsilon / 2.0) + action[i]) * 0.2 - c_cost * action[i]\n",
-            1,
-        )
-    if record_q:
-        marker = "    for t in range(Max_t):\n"
-        assert source.count(marker) == 1
-        source = source.replace(
-            marker,
-            "    q_before = np.empty((snapshot_count, N, 2), dtype=np.float64)\n"
-            "    reward_at = np.empty((snapshot_count, N), dtype=np.float64)\n\n"
-            "    for t in range(Max_t):\n"
-            "        if snapshot_idx < snapshot_count and t + 1 == snapshot_times[snapshot_idx]:\n"
-            "            for i in range(N):\n"
-            "                q_before[snapshot_idx, i, 0] = Q[i, state[i], 0]\n"
-            "                q_before[snapshot_idx, i, 1] = Q[i, state[i], 1]\n",
-            1,
-        )
-        marker = "            action_snapshots[snapshot_idx, :] = action\n"
-        assert source.count(marker) == 1
-        source = source.replace(marker, marker + "            reward_at[snapshot_idx, :] = reward\n", 1)
-        marker = "    return fc, s0_frac, s2_frac, env_time, action_snapshots, env_snapshots"
-        assert source.count(marker) == 1
-        source = source.replace(marker, marker + ", q_before, reward_at", 1)
-    model = {}
-    exec(compile(source, str(NOTEBOOK), "exec"), model)
-    return model
 
 
 def settings(parameters, name):
@@ -69,14 +42,13 @@ def settings(parameters, name):
 
 
 def warm_up(parameters):
-    model = read_model()
     n, side, seed = (parameters[key] for key in ("N", "L", "seed"))
-    neighbors = model["init_neighbor"](n, side)
+    neighbors = init_neighbor(n, side)
     np.random.seed(seed)
-    model["seed_numba"](seed)
-    state = model["initialize_branch"](neighbors, parameters["fc0"], seed)
+    seed_numba(seed)
+    state = initialize_branch_legacy(neighbors, parameters["fc0"], seed)
     for step in range(BURN, BURN + 100_001, 2_500):
-        model["advance_at_gamma"](
+        advance_at_gamma(
             *state, neighbors, *settings(parameters, "full"),
             BURN if step == BURN else 2_500, EMPTY_TIMES,
         )
@@ -89,11 +61,11 @@ def warm_up(parameters):
 
 
 def compute_branch(name, parameters, state, neighbors):
-    model = read_model(cut_neighbors=name == "fixed_neighbor_contributions")
-    model["seed_numba"](BRANCH_SEED)
+    seed_numba(BRANCH_SEED)
     local = tuple(value.copy() for value in state)
-    result = model["advance_at_gamma"](
+    result = advance_at_gamma_intervention(
         *local, neighbors, *settings(parameters, name), DURATION, EMPTY_TIMES,
+        name == "fixed_neighbor_contributions",
     )
     if name == "fixed_q":
         np.testing.assert_array_equal(local[0], state[0])
@@ -121,11 +93,10 @@ def replay_event(parameters, state, neighbors, trace):
     chosen = event_window(trace)
     high, trough, recovered = chosen
     rounds = np.unique(np.r_[np.arange(max(1, high - 750), recovered + 1, 25), chosen])
-    model = read_model(record_q=True)
-    model["seed_numba"](BRANCH_SEED)
-    result = model["advance_at_gamma"](
+    seed_numba(BRANCH_SEED)
+    result = advance_at_gamma_intervention(
         *(arr.copy() for arr in state), neighbors, *settings(parameters, "full"),
-        int(rounds[-1]), rounds,
+        int(rounds[-1]), rounds, False,
     )
     np.testing.assert_array_equal(result[0], trace[0, :rounds[-1]])
     np.testing.assert_allclose(result[4].mean(axis=1), trace[0, rounds - 1], rtol=0, atol=1e-13)

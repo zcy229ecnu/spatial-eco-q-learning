@@ -2,16 +2,26 @@
 
 import json
 from pathlib import Path
+import sys
 import tempfile
 import time
 
-import nbformat
 import numba
 import numpy as np
 
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOK = HERE.parent / "plot_spatial_snapshots.ipynb"
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma,
+    init_neighbor,
+    initialize_branch_legacy,
+    seed_numba,
+)
+
 PARAMETERS = {
     "N": 10_000, "L": 100, "Max_t": 1_500_000, "T_steady": 20_000,
     "epsilon": 0.01, "alpha": 0.1, "theta": 1.0, "delta": 0.1,
@@ -25,20 +35,16 @@ THREADS = 12
 
 
 def run():
-    notebook = nbformat.read(NOTEBOOK, as_version=4)
-    model_code = next(cell.source for cell in notebook.cells if cell.cell_type == "code")
-    model = {}
-    exec(compile(model_code, str(NOTEBOOK), "exec"), model)
     p = PARAMETERS
     n, end, seed = p["N"], p["Max_t"], p["seed"]
 
     numba.set_num_threads(min(THREADS, numba.config.NUMBA_NUM_THREADS))
-    neigh = model["init_neighbor"](n, p["L"])
+    neigh = init_neighbor(n, p["L"])
     np.random.seed(seed)
-    model["seed_numba"](seed)
-    Q, action, state, env = model["initialize_branch"](neigh, p["fc0"], seed)
+    seed_numba(seed)
+    Q, action, state, env = initialize_branch_legacy(neigh, p["fc0"], seed)
     values = [p[key] for key in ("gamma", "theta", "delta", "D", "epsilon", "alpha", "r_min", "r_max", "c_cost")]
-    advance = model["advance_at_gamma"]
+    advance = advance_at_gamma
 
     # Additional candidate maps are retained temporarily to locate high/low phases of this trajectory.
     captured_rounds = np.union1d(np.arange(PHASE_INTERVAL, end + 1, PHASE_INTERVAL), REQUESTED_ROUNDS)

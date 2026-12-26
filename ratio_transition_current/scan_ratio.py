@@ -2,25 +2,24 @@
 
 import csv
 from pathlib import Path
+import sys
 import time
 
-import nbformat
 import numpy as np
 from numba import njit, prange, set_num_threads, config
 
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOK = HERE.parent / "plot_spatial_snapshots.ipynb"
-MODEL = {}
-source = next(cell.source for cell in nbformat.read(NOTEBOOK, as_version=4).cells
-              if cell.cell_type == "code")
-assert source.count("USE_PARALLEL = True") == 1
-exec(compile(source.replace("USE_PARALLEL = True", "USE_PARALLEL = False", 1),
-             str(NOTEBOOK), "exec"), MODEL)
-advance = MODEL["advance_at_gamma"]
-seed_numba = MODEL["seed_numba"]
-init_neighbor = MODEL["init_neighbor"]
-initialize = MODEL["initialize_branch"]
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma as advance,
+    init_neighbor,
+    initialize_branch_legacy as initialize,
+    seed_numba,
+)
 
 RMIN = 4.0
 ALPHA = 0.1

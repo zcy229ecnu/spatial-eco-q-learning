@@ -2,15 +2,26 @@
 
 import csv
 from pathlib import Path
+import sys
 import time
 
-import nbformat
 import numpy as np
 from numba import config, njit, prange, set_num_threads
 from scipy.signal import find_peaks
 
 
 HERE = Path(__file__).resolve().parent
+SRC_DIR = HERE.parent / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from spatial_eco_pgg.legacy_compat import (  # noqa: E402
+    advance_at_gamma as advance,
+    init_neighbor,
+    initialize_branch_legacy as initialize,
+    seed_numba,
+)
+
 BLOCK = 250
 EMPTY = np.empty(0, dtype=np.int64)
 SIDE = 50
@@ -30,17 +41,6 @@ CASES = [
     ("r8_g996",4.0,8.0,0.10,0.996),
     ("r8_g100",4.0,8.0,0.10,0.100),
 ]
-
-notebook = nbformat.read(HERE.parent / "plot_spatial_snapshots.ipynb", as_version=4)
-source = next(cell.source for cell in notebook.cells if cell.cell_type == "code")
-assert source.count("USE_PARALLEL = True") == 1
-MODEL = {}
-exec(compile(source.replace("USE_PARALLEL = True", "USE_PARALLEL = False", 1),
-             "notebook_spatial_pgg", "exec"), MODEL)
-advance = MODEL["advance_at_gamma"]
-init_neighbor = MODEL["init_neighbor"]
-initialize = MODEL["initialize_branch"]
-seed_numba = MODEL["seed_numba"]
 
 
 def initial(neigh, seed):
