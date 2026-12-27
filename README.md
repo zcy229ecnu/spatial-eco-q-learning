@@ -88,30 +88,6 @@ python learning_parameter_effects/analyze.py
 python learning_parameter_effects/figures.py
 ```
 
-## Issue #5 Week 1 reproduction
-
-`learning_parameter_effects/week1_reproduce.py` exposes the reward path `R`
-and state path `S` as explicit switches. It verifies the `R=S=1` kernel
-against `advance_fixed` under the same Numba random stream, checks that unused
-Q rows cannot affect single-row runs, and compares block action digests for
-the `00` condition across theta values.
-
-The original short run and the theta `0.60` long run can be reproduced with
-
-```bash
-python learning_parameter_effects/week1_reproduce.py --rounds 180000 --workers 32
-python learning_parameter_effects/week1_reproduce.py --theta 0.60 --rounds 900000 --workers 32
-python learning_parameter_effects/week1_summary.py
-```
-
-Each condition writes a CSV and JSON record for six seeds. The JSON records
-include Q, environment, final-action, block-action-digest, seed, and random
-stream metadata. The NPZ beside each record stores the full final Q,
-environment, state, action, block trace, and action digest arrays. Direct runs
-seed once per trajectory with `seed + 50000`. A resumed interval is explicit
-with `--resume` and uses `seed + 50000 + previous_rounds`, matching the scan
-continuation convention.
-
 完整扫描包含 8 个学习率、16 个折扣因子和 3 个种子。最长的组合运行 1,260 万轮。每条轨迹取后期约三分之二的样本，分为三个等长窗口，检查合作率均值、合作率标准差和平均环境的变化。每个组合的检查点存放在 `learning_parameter_effects/checkpoints/`，统计表和图像保存在各脚本所在目录。
 
 **Q 值、空间相位和团簇**
@@ -146,16 +122,45 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
 
-## Issue #5 Week 2 confirmation
+## Issue #5 第 1 周 · 独立复现收益反馈与状态分档
 
-`learning_parameter_effects/week2_confirm.py` runs seeds 5101--5120 at theta 0.60, 1.0, and 0.35 with four paired R/S groups. The fixed estimate uses 900,000 rounds and the final 600,000-round window. If any group fails the window check for a seed and theta, all four groups for that pair continue to 1,800,000 rounds. Fixed and extended estimates are retained separately.
+[复现脚本](learning_parameter_effects/week1_reproduce.py) 将收益反馈 `R` 和状态分档 `S` 设为两个独立开关。`R=1` 使用随环境变化的收益乘数，`R=0` 将乘数固定为 8。`S=1` 按本地环境选择 Q 表的行，`S=0` 从首轮决策到自举更新都只用第 2 行（从 0 编号）。
+
+脚本用相同的随机数流逐块比较 `11` 组与原程序 `advance_fixed` 的轨迹和最终数组，再检查改动未使用的 Q 行会不会影响单行结果，并逐种子核对 `00` 组在不同 θ 下的动作序列摘要。
+
+用种子 4101–4106 运行原参数下的 18 万轮实验，再对 θ = 0.60 单独运行 90 万轮。
+
+```bash
+python learning_parameter_effects/week1_reproduce.py --rounds 180000 --workers 32
+python learning_parameter_effects/week1_reproduce.py --theta 0.60 --rounds 900000 --workers 32
+python learning_parameter_effects/week1_summary.py
+```
+
+每个条件的 CSV 和 JSON 记录各条轨迹的种子、随机流、Q 表、环境、最终动作及分块动作摘要。本地生成的 NPZ 另存最终数组和分块轨迹。直接运行时每条轨迹只用 `seed + 50000` 播种一次。指定 `--resume` 续跑时，程序用 `seed + 50000 + previous_rounds` 重新播种。
+
+[各组结果](learning_parameter_effects/week1_results/week1_summary.csv) · [逐种子交互量](learning_parameter_effects/week1_results/week1_interaction_by_seed.csv) · [交互量汇总](learning_parameter_effects/week1_results/week1_interaction_summary.csv)
+
+## Issue #5 第 2 周 · 用新种子确认交互效应
+
+[确认实验](learning_parameter_effects/week2_confirm.py) 用 5101–5120 这 20 个新种子分别运行四组 R/S 条件。主检验点为 θ = 0.60，对照点为 1.00 和 0.35。每个种子下的组别顺序随机打乱并记录，同一种子的四组共用探索随机流。固定时长为 90 万轮，分析末 60 万轮。
+
+同一种子、同一 θ 下，只要有一组未通过分窗检查，四组就一起延长到 180 万轮，分析末 120 万轮。续跑从原快照开始，用 `seed + 950000` 重新播种。固定时长和延长结果分别保存。
+
+在仓库根目录运行完整实验。
 
 ```bash
 python learning_parameter_effects/week2_confirm.py --workers 32
-python learning_parameter_effects/week2_merge.py --part week2_parts/dwh --part week2_parts/cxh --output week2_results
 ```
 
-Use `--seed-start` and `--seed-end` to split the run across accounts. The per-seed group order is deterministic and recorded. Paired trajectories keep their own stream seeds, so execution order does not alter comparisons. `week2_bootstrap.csv` reports 10,000-replicate paired bootstrap intervals for the interaction and direct theta differences.
+如需分批，用 `--seed-start` 和 `--seed-end` 指定互不重叠的种子范围。每批在独立的工作目录中运行，分别保存各批生成的 `learning_parameter_effects/week2_results` 目录。假设两批结果已分别放在下列两个目录中，可执行以下命令合并。
+
+```bash
+python learning_parameter_effects/week2_merge.py --part learning_parameter_effects/week2_parts/dwh --part learning_parameter_effects/week2_parts/cxh --output learning_parameter_effects/week2_results
+```
+
+对每个种子先计算交互量及不同 θ 间的配对差，再以种子为单位进行 10000 次自助重采样，估计 95% 区间。
+
+[固定时长结果](learning_parameter_effects/week2_results/week2_fixed_summary.csv) · [逐种子交互量](learning_parameter_effects/week2_results/week2_interaction_by_seed.csv) · [配对区间](learning_parameter_effects/week2_results/week2_bootstrap.csv) · [续跑记录](learning_parameter_effects/week2_results/week2_extended_trajectory.csv)
 
 ## Issue #5 第 3 周 · 检验替代解释
 
