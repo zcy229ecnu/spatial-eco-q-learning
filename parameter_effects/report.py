@@ -82,12 +82,15 @@ def along(runs, key, base, start="random"):
     return runs[mask].sort_values([key, "seed"])
 
 
-def scale(ax, key, values):
+def scale(ax, key):
     if key in ("epsilon", "delta", "alpha"):
         ax.set_xscale("log")
+        ticks = [0.02, 0.1, 0.5, 1] if key == "alpha" else [0.001, 0.01, 0.1] + [1] * (key == "delta")
+        ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
     elif key == "D":
         ax.set_xscale("symlog", linthresh=3e-4, linscale=0.4)
-        ax.set_xticks([0, 1e-3, 1e-2, 1e-1], ["0", "10⁻³", "10⁻²", "10⁻¹"])
+        ax.set_xticks([0, 1e-3, 1e-2, 1e-1], ["0", "0.001", "0.01", "0.1"])
+        ax.set_xlim(-1e-4, 0.4)
     elif key == "theta":
         ax.set_xscale("log")
         ax.set_xticks([0.1, 0.2, 0.5, 1, 2, 5], ["0.1", "0.2", "0.5", "1", "2", "5"])
@@ -127,7 +130,7 @@ def levels_figure(runs):
             ax.fill_between(mean.index, data.min(), data.max(), color=color, alpha=0.2, lw=0)
             ax.plot(mean.index, mean, color=color, lw=1.8, marker="o", ms=3.5)
             ax.axvline(getattr(base, key), color=MUTED, lw=0.8, ls=":")
-        scale(ax, key, None)
+        scale(ax, key)
         ax.set_title({"alpha": "γ = 0.996 / 0.9 / 0.1", "gamma": "α = 0.5 / 0.1"}.get(
             key, f"θ = {ACTIVE}" if change else ""), fontsize=9, color=MUTED)
         ax.set_ylim(0, 1.02)
@@ -145,11 +148,11 @@ def waves_figure(runs):
     active = replace(base, theta=ACTIVE)
     columns = [("epsilon", base), ("r_max", base), ("theta", base), ("delta", active), ("D", active),
                ("r_min", active)]
-    rows = [("cooperation_mean", "平均合作率", (0.3, 1)), ("local_sd", "局部波动（标准差）", (0, 0.17)),
+    rows = [("local_sd", "局部波动（标准差）", (0, 0.17)),
             ("synchrony", "同步度 χ", (0, 1)), ("rhythm", "局部节律强度", (0, 1)),
-            ("period", "局部周期（轮）", (500, 20_000)), ("wavelength", "波长（格）", (15, 130)),
+            ("period", "局部周期（轮）", (500, 8_000)), ("wavelength", "波长（格）", (15, 130)),
             ("core_share", "长寿核占全部奇点", (-0.05, 1.08))]
-    figure, axes = plt.subplots(len(rows), len(columns), figsize=(14, 14), sharex="col", sharey="row",
+    figure, axes = plt.subplots(len(rows), len(columns), figsize=(14, 12), sharex="col", sharey="row",
                                 layout="constrained")
     for column, (key, point) in enumerate(columns):
         data = along(runs, key, point)
@@ -166,9 +169,11 @@ def waves_figure(runs):
             ax.set_ylim(*limits)
             if value == "period":
                 ax.set_yscale("log")
+                ax.set_yticks([500, 1_000, 2_000, 5_000], ["500", "1000", "2000", "5000"])
+                ax.minorticks_off()
             if column == 0:
                 ax.set_ylabel(label)
-        scale(axes[-1, column], key, None)
+        scale(axes[-1, column], key)
         axes[0, column].set_title(f"θ = {point.theta:g}" if key != "theta" else "", fontsize=9, color=MUTED)
         for ax in axes[:-1, column]:
             ax.set_xlabel("")
@@ -240,6 +245,28 @@ def learning_figure(runs):
     save(figure, "learning")
 
 
+def causes_figure(runs):
+    """Observed environmental states x payoff feedback. L = 100, alpha = 0.5, gamma = 0.996."""
+    arms = [("三档状态 + 收益反馈（原模型）", 3, 4.0), ("三档状态，收益固定", 3, 8.0),
+            ("单一状态 + 收益反馈", 1, 4.0), ("单一状态，收益固定", 1, 8.0)]
+    thetas = (0.4, 0.5, 0.6, 0.7, 0.8)
+    figure, axes = plt.subplots(1, 4, figsize=(14, 3.9), layout="constrained")
+    for color, (label, states, r_min) in zip(SERIES, arms):
+        data = along(runs, "theta", replace(Parameters(alpha=0.5, L=100), states=states, r_min=r_min))
+        # No assigned period: no cores that last. Synchronous runs have no cores to judge.
+        data = data[data["theta"].isin(thetas)].assign(
+            core_share=lambda d: d["core_share"].fillna(0).where(d["regime"] != "synchronous"))
+        for ax, value in zip(axes, ("core_share", "rhythm", "period", "cooperation_mean")):
+            ax.plot(data.groupby("theta")[value].mean(), color=color, marker="o", ms=5, lw=1.8, label=label)
+    for ax, label in zip(axes, ("长寿核占全部奇点", "局部节律强度", "局部周期（轮）", "平均合作率")):
+        ax.set_xlabel(LABEL["theta"])
+        ax.set_ylabel(label)
+        ax.set_xticks(thetas)
+    axes[2].set_ylim(0, 3_800)
+    figure.legend(*axes[0].get_legend_handles_labels(), ncols=4, loc="outside upper center")
+    save(figure, "causes")
+
+
 def sizes_figure(runs):
     figure, axes = plt.subplots(1, 3, figsize=(13, 3.8), layout="constrained")
     for color, name in ((SERIES[0], "wave"), (SERIES[1], "slow")):
@@ -288,6 +315,7 @@ def main():
     waves_figure(runs)
     maps_figure(runs)
     learning_figure(runs)
+    causes_figure(runs)
     sizes_figure(runs)
     gallery_figure()
 
