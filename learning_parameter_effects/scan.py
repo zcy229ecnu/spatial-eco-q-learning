@@ -76,6 +76,73 @@ def advance_fixed(q, action, state, env, neighbors, alpha, gamma, rounds):
     return trace
 
 
+@njit(nogil=True)
+def advance_switches(q, action, state, env, neighbors, alpha, gamma, rounds,
+                     theta, R, S, rng):
+    """Advance one trajectory with explicit reward and state switches.
+
+    ``R`` selects the ecological multiplier.  When it is false every group
+    uses ``R_MAX``.  ``S`` selects the environment-indexed Q rows.  When it is
+    false the trajectory is kept on row 2 for action selection, bootstrap,
+    and the state carried to the next round.  Seeding happens inside the
+    kernel so the random stream is part of the trajectory definition.
+
+    The update order intentionally matches :func:`advance_fixed`, including
+    its in-place environment update.  With ``R=S=1`` and the same ``rng`` the
+    two kernels therefore have identical traces and final arrays.
+    """
+    seed_numba(rng)
+    size = len(action)
+    threshold = 1.0 / (1.0 + theta)
+    old_weight = 1.0 - alpha
+    share = np.empty(size, dtype=np.float64)
+    trace = np.empty((rounds // BLOCK, 2), dtype=np.float64)
+    action_digest = np.empty(rounds // BLOCK, dtype=np.uint64)
+
+    for block in range(len(trace)):
+        cooperation_total = 0
+        environment_total = 0.0
+        digest = np.uint64(1469598103934665603)
+        for _ in range(BLOCK):
+            for i in range(size):
+                if np.random.random() < EPSILON:
+                    chosen = np.random.randint(0, 2)
+                else:
+                    s = 2 if not S else state[i]
+                    chosen = int(q[i, s, 1] > q[i, s, 0])
+                action[i] = chosen
+                cooperation_total += chosen
+                digest = digest ^ np.uint64(chosen + 1)
+                digest = digest * np.uint64(1099511628211)
+
+            for i in range(size):
+                count = (action[i] + action[neighbors[i, 0]] + action[neighbors[i, 1]]
+                         + action[neighbors[i, 2]] + action[neighbors[i, 3]])
+                local_cooperation = 0.2 * count
+                r_local = R_MIN + (R_MAX - R_MIN) * env[i] if R else R_MAX
+                share[i] = r_local * COST * local_cooperation
+                n_next = env[i] + DELTA * (local_cooperation - threshold)
+                env[i] = min(1.0, max(0.0, n_next))
+
+            for i in range(size):
+                gross = (share[i] + share[neighbors[i, 0]] + share[neighbors[i, 1]]
+                         + share[neighbors[i, 2]] + share[neighbors[i, 3]])
+                reward = 0.2 * gross - COST * action[i]
+                s = 2 if not S else state[i]
+                chosen = action[i]
+                sn = 2 if not S else (int(env[i] >= 1.0 / 3.0)
+                                     + int(env[i] >= 2.0 / 3.0))
+                best_next = max(q[i, sn, 0], q[i, sn, 1])
+                q[i, s, chosen] = old_weight * q[i, s, chosen] + alpha * (reward + gamma * best_next)
+                state[i] = sn
+                environment_total += env[i]
+
+        trace[block, 0] = cooperation_total / (size * BLOCK)
+        trace[block, 1] = environment_total / (size * BLOCK)
+        action_digest[block] = digest
+    return trace, action_digest
+
+
 @njit(parallel=True)
 def advance_batch(q, actions, states, env, neighbors, settings, random_seeds, rounds):
     traces = np.empty((len(settings), rounds // BLOCK, 2), dtype=np.float64)

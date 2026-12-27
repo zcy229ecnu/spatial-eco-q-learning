@@ -25,3 +25,11 @@ figure_checks/
 *.csv
 !reference/*.csv
 !reference/*.png
+
+# Week 1 reproduction reports are small enough to version. NPZ files contain
+# the full final arrays and remain local run artifacts.
+!learning_parameter_effects/week1_results/
+!learning_parameter_effects/week1_results/*.csv
+!learning_parameter_effects/week1_results/*.json
+!learning_parameter_effects/week1_results/summary.txt
+learning_parameter_effects/week1_results/*.npz
