@@ -100,6 +100,17 @@ def jobs(group):
         points += [replace(big, r_max=v) for v in (4.9, 5.0, 5.1, 5.2, 5.4, 6.0)]
         points += [replace(big, theta=ACTIVE, D=v) for v in (0.01, 0.05, 0.1, 0.25)]
         return jobs_of(points, 2, 600_000)
+    if group == "dilemma":         # r_max = 4.8 < 5: do the parameters that are idle at r_max = 8 matter?
+        def around(base):
+            return ([replace(base, D=v) for v in (0.0, 0.001, 0.005, 0.02, 0.05, 0.1, 0.15, 0.25)]
+                    + [replace(base, delta=v) for v in (0.003, 0.01, 0.02, 0.05, 0.3, 1.0)]
+                    + [replace(base, r_min=v) for v in (2.0, 3.0, 4.4, 4.8)]
+                    + [replace(base, epsilon=v) for v in (0.001, 0.003, 0.03, 0.1)]
+                    + [replace(base, theta=v) for v in (0.6, 0.8, 1.5, 3.0, 9.0)])
+        hard = replace(wave, r_max=4.8)
+        return (jobs_of(around(hard), 2, ROUNDS["wave"])
+                + [job for name in ("slow", "dips", "calm")
+                   for job in jobs_of(around(replace(learn[name], r_max=4.8)), 2, 900_000)])
     if group == "learning":        # L = 50, finer than the published 8 x 16 grid
         alphas = (0.02, 0.03, 0.05, 0.07, 0.1, 0.14, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
         gammas = (0.0, 0.2, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.88, 0.9, 0.92, 0.94, 0.955, 0.97,

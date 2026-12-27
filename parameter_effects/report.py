@@ -27,7 +27,7 @@ STYLE = {"stationary": ("#b8b8b8", "o", "平稳"), "synchronous": (SERIES[0], "s
          "spiral": (SERIES[1], "o", "螺旋波"), "plane": (SERIES[2], "^", "平面波"),
          "irregular": ("#4a4a4a", "x", "不规则")}
 BLUES = LinearSegmentedColormap.from_list("blues", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
-GROUPS = ("waves", "refine", "causes", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning")
+GROUPS = ("waves", "refine", "causes", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning", "dilemma")
 
 plt.rcParams.update({
     "font.family": ["WenQuanYi Zen Hei", "DejaVu Sans"], "font.size": 9, "axes.unicode_minus": False,
@@ -290,6 +290,26 @@ def sizes_figure(runs):
     save(figure, "sizes")
 
 
+def dilemma_figure(runs):
+    """r_max = 4.8, where contributing costs more than it returns even in a full environment."""
+    figure, axes = plt.subplots(1, 5, figsize=(14, 3.6), sharey=True, layout="constrained")
+    for ax, key in zip(axes, ("D", "delta", "r_min", "epsilon", "theta")):
+        for color, (name, (alpha, gamma)) in zip(SERIES, POINTS.items()):
+            base = Parameters(alpha=alpha, gamma=gamma, r_max=4.8, L=100 if name == "wave" else 50)
+            data = along(runs, key, base)
+            ax.plot(data.groupby(key)["cooperation_mean"].mean(), color=color, lw=1.8)
+            ax.plot(data[key], data["cooperation_mean"], ls="", marker="o", ms=4, color=color, alpha=0.8, mew=0)
+        ax.axvline(getattr(base, key), color=MUTED, lw=0.8, ls=":")
+        scale(ax, key)
+    axes[0].set_ylim(0, 1.02)
+    axes[0].set_ylabel("后期平均合作率")
+    handles = [Line2D([], [], color=color, lw=2, marker="o", ms=4,
+                      label=f"α = {a:g}, γ = {g:g}, L = {100 if name == 'wave' else 50}")
+               for color, (name, (a, g)) in zip(SERIES, POINTS.items())]
+    figure.legend(handles=handles, ncols=4, loc="outside upper center")
+    save(figure, "dilemma")
+
+
 def gallery_figure():
     """Last 50-round cooperation field at L = 200."""
     show = [("基准", {}), ("ε = 0.001", {"epsilon": 0.001}), ("ε = 0.003", {"epsilon": 0.003}),
@@ -323,6 +343,7 @@ def main():
     learning_figure(runs)
     causes_figure(runs)
     sizes_figure(runs)
+    dilemma_figure(runs)
     gallery_figure()
 
 
