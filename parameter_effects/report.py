@@ -158,7 +158,7 @@ def waves_figure(runs):
         data = along(runs, key, point)
         for row, (value, label, limits) in enumerate(rows):
             ax = axes[row, column]
-            shown = data[data["regime"] != "synchronous"] if value == "wavelength" else data
+            shown = data[data["regime"] != "synchronous"] if value in ("wavelength", "core_share") else data
             middle = shown.groupby(key)[value].median()
             ax.plot(middle.index, middle, color="#c8c8c8", lw=1.2, zorder=1)
             for regime, (color, marker, _) in STYLE.items():
