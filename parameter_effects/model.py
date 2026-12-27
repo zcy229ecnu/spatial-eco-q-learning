@@ -28,6 +28,7 @@ class Parameters:
     c: float = 1.0
     L: int = 50
     fc0: float = 0.5
+    states: int = 3        # 1: control in which learners do not see the environment
 
 
 def library():
@@ -41,7 +42,7 @@ def library():
         temporary.replace(built)
     lib = ctypes.CDLL(str(built))
     d, i, n, p = ctypes.c_double, ctypes.c_int, ctypes.c_int64, ctypes.c_void_p
-    lib.advance.argtypes = [p, p, p, i, i, i] + [d] * 9 + [n, i, p, p, p]
+    lib.advance.argtypes = [p, p, p, i, i, i] + [d] * 11 + [n, i, p, p, p]
     lib.advance.restype = None
     lib.seed_kernel.argtypes = [ctypes.c_uint64]
     lib.seed_kernel.restype = None
@@ -84,7 +85,7 @@ class Lattice:
         env = np.empty((blocks, half, half), np.uint8) if environment else None
         LIB.advance(self.q.ctypes.data, self.env.ctypes.data, self.action.ctypes.data, p.L, p.L,
                     self.stride, p.alpha, p.gamma, p.epsilon, p.theta, p.delta, p.D, p.r_min, p.r_max,
-                    p.c, blocks, block, trace.ctypes.data,
+                    p.c, *((1 / 3, 2 / 3) if p.states == 3 else (-1.0, -1.0)), blocks, block, trace.ctypes.data,
                     patch.ctypes.data if fields else None, env.ctypes.data if environment else None)
         self.rounds += blocks * block
         return trace, patch, env

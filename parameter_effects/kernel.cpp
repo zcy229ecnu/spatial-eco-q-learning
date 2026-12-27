@@ -55,7 +55,7 @@ static inline int any(ivec m) {
 struct Field {
     double *Q[3][2], *env, *next, *action, *share, *count;
     int rows, cols, stride;
-    double alpha, gamma, threshold, delta, D, r_min, r_max, cost;
+    double alpha, gamma, threshold, delta, D, r_min, r_max, cost, low, high;
     ivec tail;
     vec env_sum; ivec n0, n2, moves;   /* tallies of the current block */
 };
@@ -64,7 +64,7 @@ static const ivec full = {-1, -1, -1, -1, -1, -1, -1, -1};
 static inline void wrap(double *row, int cols) { row[PAD - 1] = row[PAD + cols - 1]; row[PAD + cols] = row[PAD]; }
 
 static void choose(Field &f, int r) {
-    const vec third = all(1.0 / 3.0), two = all(2.0 / 3.0);
+    const vec third = all(f.low), two = all(f.high);
     for (int c = PAD; c < PAD + f.cols; c += W) {
         size_t i = (size_t)r * f.stride + c;
         vec n = get(f.env + i), qd = get(f.Q[2][0] + i), qc = get(f.Q[2][1] + i);
@@ -106,7 +106,7 @@ static void learn(Field &f, int r) {
     size_t here = (size_t)r * f.stride, down = (size_t)((r + 1) % f.rows) * f.stride;
     size_t up = (size_t)((r + f.rows - 1) % f.rows) * f.stride;
     const double *share = f.share;
-    const vec third = all(1.0 / 3.0), two = all(2.0 / 3.0), zero = all(0);
+    const vec third = all(f.low), two = all(f.high), zero = all(0);
     const vec keep = all(1.0 - f.alpha), alpha = all(f.alpha), gamma = all(f.gamma);
     for (int c = PAD; c < PAD + f.cols; c += W) {
         size_t i = here + c;
@@ -161,10 +161,11 @@ static inline void sweep(Field &f, double epsilon, double log_stay) {
 
 /* trace: per block mean cooperation, mean environment, share of agents in states 0 and 2, and
  * state changes per agent and round. patches: per block cooperative actions in 2 x 2 patches.
+ * low, high: boundaries of the three observed states (1/3 and 2/3 in the model).
  * env_patches (may be null): 250 * mean environment of the patch at the end of the block. */
 extern "C" void advance(double *q, double *env, double *action, int rows, int cols, int stride,
              double alpha, double gamma, double epsilon, double theta, double delta, double D,
-             double r_min, double r_max, double cost, int64_t blocks, int block,
+             double r_min, double r_max, double cost, double low, double high, int64_t blocks, int block,
              double *trace, uint8_t *patches, uint8_t *env_patches) {
     const size_t size = (size_t)rows * stride;
     const int64_t sites = (int64_t)rows * cols;
@@ -176,7 +177,7 @@ extern "C" void advance(double *q, double *env, double *action, int rows, int co
     f.env = env; f.action = action; f.share = work; f.next = work + size; f.count = work + 2 * size;
     f.rows = rows; f.cols = cols; f.stride = stride; f.alpha = alpha; f.gamma = gamma;
     f.threshold = 1.0 / (1.0 + theta); f.delta = delta; f.D = D;
-    f.r_min = r_min; f.r_max = r_max; f.cost = cost;
+    f.r_min = r_min; f.r_max = r_max; f.cost = cost; f.low = low; f.high = high;
     for (int k = 0; k < W; k++) f.tail[k] = k < (cols % W ? cols % W : W) ? -1 : 0;
     for (int r = 0; r < rows; r++) wrap(env + (size_t)r * stride, cols);
 

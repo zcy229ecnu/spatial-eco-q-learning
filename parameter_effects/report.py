@@ -17,7 +17,7 @@ from measure import REGIMES, classify
 from model import Parameters, ROOT, replace
 
 OUT = ROOT / "reference"
-NAMES = ["alpha", "gamma", "epsilon", "theta", "delta", "D", "r_min", "r_max", "c", "L"]
+NAMES = ["alpha", "gamma", "epsilon", "theta", "delta", "D", "r_min", "r_max", "c", "L", "states"]
 LABEL = {"alpha": "学习率 α", "gamma": "折扣因子 γ", "epsilon": "探索率 ε", "theta": "恢复系数 θ",
          "delta": "环境步长 δ", "D": "环境扩散 D", "r_min": "协同因子下限 r_min",
          "r_max": "协同因子上限 r_max", "c": "成本 c", "L": "边长 L"}
@@ -27,7 +27,7 @@ STYLE = {"stationary": ("#b8b8b8", "o", "平稳"), "synchronous": (SERIES[0], "s
          "spiral": (SERIES[1], "o", "螺旋波"), "plane": (SERIES[2], "^", "平面波"),
          "irregular": ("#4a4a4a", "x", "不规则")}
 BLUES = LinearSegmentedColormap.from_list("blues", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
-GROUPS = ("waves", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning")
+GROUPS = ("waves", "refine", "causes", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning")
 
 plt.rcParams.update({
     "font.family": ["WenQuanYi Zen Hei", "DejaVu Sans"], "font.size": 9, "axes.unicode_minus": False,
@@ -48,6 +48,7 @@ def load():
             seen.add(path)
             rows.append({"group": group, **json.loads(path.read_text())})
     runs = pd.DataFrame(rows).drop(columns="fc0")
+    runs["states"] = runs["states"].fillna(3).astype(int) if "states" in runs else 3
     runs["regime"] = [classify(row) for row in runs.to_dict("records")]
     runs["alpha_period"] = runs["alpha"] * runs["period"]
     runs["core_share"] = runs["cores"] / runs["cores_all"].where(runs["cores_all"] > 0)
@@ -214,7 +215,7 @@ def maps_figure(runs):
                 mask &= np.isclose(runs[name], getattr(base, name))
         part = runs[mask]
         # Only the lattice of the map itself: the one-at-a-time scans have extra values.
-        on = grid[np.all([np.isclose(grid[name], getattr(base, name)) for name in NAMES[:-1]
+        on = grid[np.all([np.isclose(grid[name], getattr(base, name)) for name in NAMES
                           if name not in (x, y)], axis=0)]
         part = part[part[x].isin(on[x]) & part[y].isin(on[y])]
         level = part.pivot_table(index=y, columns=x, values="cooperation_mean")

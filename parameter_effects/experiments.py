@@ -81,6 +81,18 @@ def jobs(group):
         points += [replace(wave, epsilon=e, r_max=r) for e in epsilons for r in r_maxs]
         points += [replace(wave, theta=t, D=d) for t in thetas[:13] for d in diffusions]
         return jobs_of(list(dict.fromkeys(points)), 1, 600_000)
+    if group == "refine":          # values added where the first pass showed a change
+        active = replace(wave, theta=ACTIVE)
+        points = [replace(wave, delta=v) for v in DELTA] + [replace(wave, r_min=v) for v in (0.5, 1.0, 1.5)]
+        points += [replace(active, r_min=v) for v in (2.25, 2.5, 2.75)]
+        points += [replace(wave, epsilon=v) for v in (0.12, 0.175, 0.225, 0.25)]
+        points += [replace(wave, theta=v) for v in (0.525, 0.575, 0.625, 0.675, 0.725, 0.775, 0.825)]
+        points += [replace(wave, r_max=v) for v in (4.65, 4.75, 4.85, 4.95, 5.05)]
+        return jobs_of(points, 3, ROUNDS["wave"])
+    if group == "causes":          # state switching (3 or 1 states) x payoff feedback (r_min = 4 or 8)
+        return jobs_of([replace(wave, theta=t, states=s, r_min=r) for t in (0.4, 0.5, 0.6, 0.7, 0.8)
+                        for s in (3, 1) for r in (4.0, 8.0)]
+                       + [replace(wave, delta=d, states=1) for d in (0.3, 0.5, 1.0)], 3, ROUNDS["wave"])
     if group == "large":           # L = 200: is the loss of spirals a finite-size effect?
         big = replace(learn["wave"], L=200)
         points = [replace(big, epsilon=v) for v in (0.0005, 0.001, 0.002, 0.003, 0.005, 0.1, 0.15, 0.2)]
@@ -105,6 +117,8 @@ def name_of(job):
     p, seed, rounds, kind = job
     values = "_".join(f"{key}{getattr(p, key):g}" for key in
                       ("alpha", "gamma", "epsilon", "theta", "delta", "D", "r_min", "r_max", "c", "L"))
+    if p.states != 3:
+        values += f"_states{p.states}"
     return f"{values}_{kind}_s{seed}_t{rounds}"
 
 
