@@ -69,6 +69,61 @@ $$
 
 [128 组参数汇总](reference/parameter_summary.csv) · [384 条轨迹的统计与分窗检查](reference/per_seed_results.csv) · [分状态 Q 值差和状态密度](reference/fig04_q_gap_state_density_2x2.png) · [空间相位](reference/spatial_cooperation_phase.png) · [团簇生长](reference/cluster_growth_during_oscillation.png)
 
+## 约化理论
+
+合作波能否只用几个变量描述？[wp3_theory](wp3_theory/) 从学习规则推导每个格点两个变量的平均场方程：价值水平 $v=(1-\gamma)\max Q$ 和 Q 值差 $d=Q_C-Q_D$。推导见 [derivation.md](wp3_theory/derivation.md)。方程只适用于环境饱和（$n=1$）的区间。
+
+![崩溃轨迹、恢复阈值、平面波周期、约化方程的螺旋波、周期对比和随学习率的修正](reference/wp3_theory.png)
+
+**方程** 时间用 $\tau=\alpha t$ 计，$G$ 为他人合作带来的收益，$V=\max(Q_C,Q_D)$，$c$ 为平均动作。
+
+$$
+\frac{dQ_C}{d\tau}=c\,(G+0.6+\gamma V-Q_C),\qquad
+\frac{dQ_D}{d\tau}=(1-c)(G+\gamma V-Q_D)
+$$
+
+$d>0$ 时 $c=1-\varepsilon/2$，$d<0$ 时 $c=\varepsilon/2$，$d=0$ 时 $c$ 取使 $d$ 保持为零的值。方程不含 $\alpha$，所以 $\alpha$ 主要改变快慢，$\alpha T$ 几乎不变。
+
+- **崩溃是两个 Q 值贴在一起下滑。** 合作率由 $v$ 唯一决定，$v\ge6.1$ 时与固定 $v$ 的模拟相差不超过 0.5%。$\alpha\le0.1$ 时，微观模拟在恢复之前与方程的 $v$ 相差不超过 0.03（图 a）。
+- **恢复早于平均场的预测。** 方程中的滑动态到 $v=5.46$ 才消失，微观模拟在 5.8 到 6.0 就恢复。原因是动作逐轮随机交替，合作区在 $v<6.15$ 时就能侵入滑动区（图 b）。这个阈值由固定 $v$ 的模拟单独测得，没有用到周期。
+
+**平面波** 在实测波长处比较 14 组参数的周期，实测值取自 WP2（[#11](https://github.com/zcy229ecnu/spatial-eco-q-learning/pull/11)）。
+
+| | 周期误差的中位数 | 误差范围 |
+| --- | ---: | ---: |
+| 只用方程 | 9.4% | +5.6% 至 +18.2% |
+| 加入恢复阈值 | 4.1% | −1.5% 至 +12.6% |
+
+加入恢复阈值后，$\alpha\le0.3$ 的四组误差不超过 1.6%。误差最大的是 $\varepsilon=0.0025$（图 c、e）。
+
+**螺旋波** 约化方程在 $200\times200$ 格点上维持稳定旋转的螺旋波，36 个周期后四个核都还在（图 d）。但波长偏短：加入恢复阈值后为 25 至 31 格，是实测的 45% 至 67%，周期相应偏短 5% 至 14%。只用方程时周期误差不超过 7.6%，但这是波长偏短与平面波周期偏长互相抵消的结果。方程中能维持波的最短环长也只有实测的 40% 至 64%，两处偏差可能同源，原因尚未查明。
+
+**同步振荡的周期** 均匀方程的静息态是稳定的，同步振荡要靠探索噪声反复触发。把学习规则在全体合作附近线性化，统计 Q 值差降到零的累计次数，达到固定次数时记为崩溃。该次数只用基准点 $\alpha=0.5,\gamma=0.996,\varepsilon=0.01$ 确定，约为 31。
+
+$L=50$、19 组参数、各 3 个种子的比较中，17 组误差不超过 7%，中位数 2.6%。例外是 $\alpha=0.5$ 时的 $\gamma=0.999$（+16%）和 $\gamma=0.99$（−11%）。$\alpha=0.5$ 的 9 组可以拟合为
+
+$$
+\alpha T\approx\frac{A}{1-\gamma}+B\,\frac{2}{\varepsilon}
+$$
+
+| | $A$ | $B$ | 最大误差 |
+| --- | ---: | ---: | ---: |
+| 微观模拟 | 3.41 | 2.28 | 14% |
+| 理论 | 3.57 | 1.96 | 22% |
+
+$A$ 中有 0.76 来自崩溃本身，其余来自价值的松弛。$B$ 来自未选动作的滞后。两项相加只是双指数过程的近似。其他 $\alpha$ 需要乘一个修正因子，理论也能给出（图 f）：
+
+| $\alpha$ | 0.05 | 0.1 | 0.2 | 0.3 | 0.5 | 0.7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 微观模拟 | 1.74 | 1.52 | 1.31 | 1.19 | 1.06 | 0.94 |
+| 理论 | 1.73 | 1.50 | 1.32 | 1.21 | 1.06 | 0.91 |
+
+$\alpha$ 越小，各格点的 Q 值差越集中，要等平均值降得更低才有格点触发崩溃，所以 $\alpha T$ 更长。行波由相邻的崩溃区触发，不需要等待成核，因此没有这项修正。
+
+**植入斑块** 方程低估了斑块的传播能力。斑块保持 25 个单位时间，方程要到恢复后 775 至 925 个单位时间才允许传播，WP1（[#10](https://github.com/zcy229ecnu/spatial-eco-q-learning/pull/10)）中 2×2 及更大的斑块在 300 左右就有约六成以上能传播。方程没有包含 Q 值差在格点之间的分散，这可能是主要原因。
+
+[波](reference/wp3_waves_summary.csv) · [同步周期](reference/wp3_sync_summary.csv) · [公式系数](reference/wp3_formula_summary.csv) · [恢复阈值](reference/wp3_recovery.csv) · [植入斑块](reference/wp3_patch.csv)
+
 ## 复现原实验
 
 扫描程序在每条轨迹内部按固定顺序更新，轨迹之间并行。各组合先运行 90 万轮，随后依据[参数汇总表](reference/parameter_summary.csv)中的目标轮数分段延长。使用 `--reproduce` 可按原实验的续跑顺序和随机数种子执行。运行中断后可用相同命令继续。
@@ -108,6 +163,22 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 ```
 
 运行 `python learning_parameter_effects/animate_patterns.py` 可以生成 $\alpha=0.5,\gamma=0.996$ 的 5 秒动画。中文标签需要系统中有中文字体。单次演示和 Notebook 支持并行更新，使用 `USE_PARALLEL = False` 可固定单条轨迹的随机数顺序。
+
+**约化理论**
+
+各组可以单独运行，16 核共需约 17 分钟，其中螺旋波最久。`spiral` 需要先有 `recovery` 和 `ring` 的结果。汇总程序需要 `spiral` 和 `sync` 在本机生成的检查点。
+
+```bash
+python wp3_theory/experiments.py
+python wp3_theory/report.py
+```
+
+测试需要另外安装 pytest。
+
+```bash
+python -m pip install pytest
+python -m pytest tests/test_wp3_theory.py
+```
 
 ## 其他实验
 
