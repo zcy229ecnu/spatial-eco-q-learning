@@ -185,3 +185,9 @@ python learning_parameter_effects/week3_figure.py
 python learning_parameter_effects/week3_merge.py --part learning_parameter_effects/week3_results
 python learning_parameter_effects/week3_figure.py
 ```
+
+## Issue #5 第 4 周 · 局部合作回落、恢复与空间同步
+
+[研究报告与复跑方法](learning_parameter_effects/week4/README.md) · [局部与全局指标](learning_parameter_effects/week4/results/outcomes.png) · [时空图与事件对齐](learning_parameter_effects/week4/results/spacetime.png) · [阈值敏感性](learning_parameter_effects/week4/results/sensitivity.png) · [逐种子配对区间](learning_parameter_effects/week4/results/paired.csv)
+
+在 θ = 0.60、α = 0.5、γ = 0.996 时，以固定 10 × 10 区域的 50 轮合作率跌破 0.70 为回落、回到 0.85 为恢复。按本地环境分档后，L = 50 和 100 下的回落频率都下降，恢复时间缩短。较浅的回落反而更多，罕见的深回落恢复更慢。放大格点后局部波动仍在，全局振幅减小伴随区域间失步。
