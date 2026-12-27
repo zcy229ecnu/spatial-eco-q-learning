@@ -118,6 +118,14 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 | [compare_delta.py](delta1_current/compare_delta.py) | 比较环境更新步长和状态切换 |
 | [check_coexistence.py](coexistence_current/check_coexistence.py) | 检查合作与背叛偏好的共存情况 |
 | [refine_rmax.py](rmax_rise_current/refine_rmax.py) 和 [continue_rmax.py](rmax_rise_current/continue_rmax.py) | 加密扫描 $r_{\max}$ 并延长未通过分窗检查的轨迹 |
+| [parameter_effects](parameter_effects/) | 扫描全部学习与生态参数对合作率、同步振荡和螺旋波的影响，见[汇总表](reference/parameter_effects_summary.csv) |
 | [snapshots_gamma09](snapshots_gamma09/) | 复现 $100\times100$ 格点上的 $\gamma=0.9$ 案例并执行机制对照 |
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
+
+`parameter_effects/experiments.py` 用 C++ 内核（需要 `g++` 和支持 AVX-512 的处理器）逐条保存轨迹，中断后可用相同命令继续；`report.py` 再生成 `reference/parameter_effects_*` 的表和图：
+
+```bash
+python parameter_effects/experiments.py waves sizes refine causes large maps learning ensembles levels starts
+python parameter_effects/report.py
+```

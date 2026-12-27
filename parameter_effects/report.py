@@ -98,6 +98,7 @@ def scale(ax, key):
         ax.set_xscale("function", functions=(lambda g: -np.log10(np.clip(1.001 - g, 1e-4, None)),
                                              lambda y: 1.001 - 10.0 ** (-y)))
         ax.set_xticks([0, 0.5, 0.9, 0.99, 0.999], ["0", "0.5", "0.9", "0.99", "0.999"])
+        ax.set_xlim(-0.15, 0.9992)
     ax.minorticks_off()
     ax.set_xlabel(LABEL[key])
 
@@ -121,8 +122,8 @@ def levels_figure(runs):
     for ax, (key, change) in zip(axes.flat, panels):
         for color, (name, (alpha, gamma)) in zip(SERIES, POINTS.items()):
             base = Parameters(alpha=alpha, gamma=gamma, **change)
-            if (key == "alpha" and name == "slow") or (key == "gamma" and name in ("slow", "dips")):
-                continue   # the same curve as another point
+            if (key == "alpha" and name in ("slow", "calm")) or (key == "gamma" and name in ("slow", "dips")):
+                continue   # the same curve as another point, or gamma = 0.1, which is not in the grid
             data = along(runs, key, base).groupby(key)["cooperation_mean"]
             if not len(data):
                 continue
@@ -131,7 +132,7 @@ def levels_figure(runs):
             ax.plot(mean.index, mean, color=color, lw=1.8, marker="o", ms=3.5)
             ax.axvline(getattr(base, key), color=MUTED, lw=0.8, ls=":")
         scale(ax, key)
-        ax.set_title({"alpha": "γ = 0.996 / 0.9 / 0.1", "gamma": "α = 0.5 / 0.1"}.get(
+        ax.set_title({"alpha": "蓝：γ = 0.996，绿：γ = 0.9", "gamma": "蓝：α = 0.5，紫：α = 0.1"}.get(
             key, f"θ = {ACTIVE}" if change else ""), fontsize=9, color=MUTED)
         ax.set_ylim(0, 1.02)
     for ax in axes[:, 0]:
