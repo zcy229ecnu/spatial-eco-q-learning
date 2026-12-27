@@ -309,6 +309,7 @@ def summarize(results, calibrations):
 
 
 def main():
+    global RUN_SEEDS, NEIGHBORS, OUT
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=32)
     parser.add_argument("--seed-start", type=int, default=SEEDS[0])
@@ -317,7 +318,6 @@ def main():
     args = parser.parse_args()
     if args.workers < 1 or not (SEEDS[0] <= args.seed_start <= args.seed_end <= SEEDS[-1]):
         parser.error("invalid workers or seed range")
-    global RUN_SEEDS, NEIGHBORS, OUT
     RUN_SEEDS = tuple(range(args.seed_start, args.seed_end + 1))
     OUT = args.output
     NEIGHBORS = scan.init_neighbor(scan.SIDE * scan.SIDE, scan.SIDE)
