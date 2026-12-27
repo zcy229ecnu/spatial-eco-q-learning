@@ -145,3 +145,14 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 | [snapshots_gamma09](snapshots_gamma09/) | 复现 $100\times100$ 格点上的 $\gamma=0.9$ 案例并执行机制对照 |
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
+
+## Issue #5 Week 2 confirmation
+
+`learning_parameter_effects/week2_confirm.py` runs seeds 5101--5120 at theta 0.60, 1.0, and 0.35 with four paired R/S groups. The fixed estimate uses 900,000 rounds and the final 600,000-round window. If any group fails the window check for a seed and theta, all four groups for that pair continue to 1,800,000 rounds. Fixed and extended estimates are retained separately.
+
+```bash
+python learning_parameter_effects/week2_confirm.py --workers 32
+python learning_parameter_effects/week2_merge.py --part week2_parts/dwh --part week2_parts/cxh --output week2_results
+```
+
+Use `--seed-start` and `--seed-end` to split the run across accounts. The per-seed group order is deterministic and recorded. Paired trajectories keep their own stream seeds, so execution order does not alter comparisons. `week2_bootstrap.csv` reports 10,000-replicate paired bootstrap intervals for the interaction and direct theta differences.
