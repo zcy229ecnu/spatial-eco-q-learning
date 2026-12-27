@@ -35,3 +35,5 @@ figure_checks/
 !p1_dilemma_eco_coupling/results/*.png
 !p2_topology_heterogeneity/results/*.csv
 !p2_topology_heterogeneity/results/*.png
+!param_sweep_nonlearning/results/*.csv
+!param_sweep_nonlearning/results/*.png

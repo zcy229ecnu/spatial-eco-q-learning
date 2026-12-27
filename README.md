@@ -158,3 +158,13 @@ pytest -v tests/
 | [p2_topology_heterogeneity/run_network_topology.py](p2_topology_heterogeneity/run_network_topology.py) | 小世界重连（$p\in[0,1]$）捷径同步与 5 类拓扑恒定 $r$ / 按度缩放 $r$ 双对照基准 |
 | [p2_topology_heterogeneity/run_param_heterogeneity.py](p2_topology_heterogeneity/run_param_heterogeneity.py) | 连续 $(\alpha_i,\gamma_i)$ 对数无序不对称性与双峰起搏器/快慢双频牵引 |
 | [p2_topology_heterogeneity/run_hybrid_q_fermi.py](p2_topology_heterogeneity/run_hybrid_q_fermi.py) | 混合 Q-learning + Fermi 社会模仿种群淬灭阈值 $\phi_c(K)$ 与严格社会困境 +18 pp 共生效应（含 3 张汇总图与 CSV） |
+
+## 全模型参数盘点、稳态精细扫描与非学习参数对振荡及二维螺旋波的影响
+
+详见完整分析报告：[全参数稳态与螺旋波研究报告](docs/all_params_and_spiral_waves.md)。
+
+| 目录 / 脚本 | 内容 |
+| --- | --- |
+| [param_sweep_nonlearning/run_fine_cooperation_sweep.py](param_sweep_nonlearning/run_fine_cooperation_sweep.py) | 12 组模型参数 2,796 条轨迹自适应稳态扫描（90 万–540 万轮，99.25% 通过三窗口检验） |
+| [param_sweep_nonlearning/run_nonlearning_osc_spirals_1.py](param_sweep_nonlearning/run_nonlearning_osc_spirals_1.py) | $r_{\max}, \varepsilon, r_{\min}, c, L$ 在 $L=50$ 与 $L=100$ 上对宏观振荡及二维螺旋波涡旋/波速/波长的定量扫描（792 组） |
+| [param_sweep_nonlearning/run_nonlearning_osc_spirals_2.py](param_sweep_nonlearning/run_nonlearning_osc_spirals_2.py) | $\theta, \delta, D, n_0, f_{C,0}, \sigma_{Q,0}$ 在基准与活跃生态耦合下对振荡和螺旋波的定量扫描（1,052 组）与 Q 对齐初态对照（256 组，含 4 张汇总图与 CSV） |
