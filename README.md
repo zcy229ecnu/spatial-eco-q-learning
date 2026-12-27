@@ -123,7 +123,7 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
 
-`parameter_effects/experiments.py` 用 C++ 内核（需要 `g++` 和支持 AVX-512 的处理器）逐条保存轨迹，中断后可用相同命令继续；`report.py` 再生成 `reference/parameter_effects_*` 的表和图：
+`parameter_effects/experiments.py` 用 C++ 内核（需要 `g++`；处理器支持 AVX-512 时较快）逐条保存轨迹，中断后可用相同命令继续；`report.py` 再生成 `reference/parameter_effects_*` 的表和图：
 
 ```bash
 python parameter_effects/experiments.py waves sizes refine causes large maps learning ensembles levels starts
