@@ -28,17 +28,31 @@
   ],
   "conditions": [
     "baseline_11",
-    "shared_q",
-    "branch_single",
-    "external_state",
-    "fixed_mean",
+    "shared_11",
+    "shared_01",
+    "external_11",
+    "mean_10",
+    "mean_11",
     "boundary_055",
-    "boundary_080"
+    "boundary_080",
+    "branch_00",
+    "branch_01",
+    "branch_10",
+    "branch_11"
   ],
+  "side": 50,
+  "alpha": 0.5,
+  "gamma": 0.996,
+  "epsilon": 0.01,
+  "delta": 0.1,
+  "D": 0.0,
+  "rounds": 900000,
+  "block": 50,
+  "pilot_rounds": 180000,
+  "calibration_seed_offset": 1000,
   "bootstrap_replicates": 10000,
   "bootstrap_seed": 20261228,
-  "parts": [
-    "merge_parts/dwh",
-    "merge_parts/cxh"
-  ]
+  "stream": "seed + 50000 + pretrain_rounds",
+  "external": "PCG64(seed + 900000 + round(theta*100))",
+  "order": "PCG64(seed + 710000 + round(theta*100))"
 }

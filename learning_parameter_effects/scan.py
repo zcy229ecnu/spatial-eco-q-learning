@@ -146,15 +146,18 @@ def advance_switches(q, action, state, env, neighbors, alpha, gamma, rounds,
 @njit(nogil=True)
 def advance_week3(q, action, state, env, neighbors, alpha, gamma, rounds,
                   theta, payoff_mode, state_mode, upper_boundary, fixed_r,
-                  transition_cdf, rng):
+                  transition_cdf, rng, external_rng, burn_in):
     """Week 3 kernel with explicit payoff, state, and boundary alternatives.
 
     ``payoff_mode=0`` uses the ecological multiplier and ``1`` uses the
     supplied fixed mean multiplier. ``state_mode=0`` reads the local
     environment with the supplied boundaries. ``state_mode=1`` samples the
     next Q row from the supplied exogenous Markov transition CDF. The state
-    occupancy and transition counts are returned for auditing.
+    occupancy and transition counts refer to decisions after burn_in.
+    Mode 2 stays on row 2. Only exploration consumes the seeded Numba RNG.
     """
+    if rounds % BLOCK or burn_in % BLOCK or not 0 <= burn_in < rounds:
+        raise ValueError("Invalid block or burn-in length")
     seed_numba(rng)
     size = len(action)
     threshold = 1.0 / (1.0 + theta)
@@ -162,7 +165,12 @@ def advance_week3(q, action, state, env, neighbors, alpha, gamma, rounds,
     share = np.empty(size, dtype=np.float64)
     trace = np.empty((rounds // BLOCK, 2), dtype=np.float64)
     action_digest = np.empty(rounds // BLOCK, dtype=np.uint64)
-    state_counts = np.zeros(3, dtype=np.int64)
+    pre_env = 0.0
+    for i in range(size):
+        if state_mode == 0:
+            state[i] = int(env[i] >= 1.0 / 3.0) + int(env[i] >= upper_boundary)
+        elif state_mode == 2:
+            state[i] = 2
     transition_counts = np.zeros((3, 3), dtype=np.int64)
 
     for block in range(len(trace)):
@@ -184,6 +192,8 @@ def advance_week3(q, action, state, env, neighbors, alpha, gamma, rounds,
                 count = (action[i] + action[neighbors[i, 0]] + action[neighbors[i, 1]]
                          + action[neighbors[i, 2]] + action[neighbors[i, 3]])
                 local_cooperation = 0.2 * count
+                if block >= burn_in // BLOCK:
+                    pre_env += env[i]
                 if payoff_mode == 1:
                     r_local = fixed_r
                 else:
@@ -198,27 +208,29 @@ def advance_week3(q, action, state, env, neighbors, alpha, gamma, rounds,
                 reward = 0.2 * gross - COST * action[i]
                 old_state = state[i]
                 if state_mode == 1:
-                    u = np.random.random()
+                    u = external_rng.random()
                     if u < transition_cdf[old_state, 0]:
                         sn = 0
                     elif u < transition_cdf[old_state, 1]:
                         sn = 1
                     else:
                         sn = 2
+                elif state_mode == 2:
+                    sn = 2
                 else:
                     sn = int(env[i] >= 1.0 / 3.0) + int(env[i] >= upper_boundary)
                 best_next = max(q[i, sn, 0], q[i, sn, 1])
                 chosen = action[i]
                 q[i, old_state, chosen] = old_weight * q[i, old_state, chosen] + alpha * (reward + gamma * best_next)
                 state[i] = sn
-                state_counts[sn] += 1
-                transition_counts[old_state, sn] += 1
+                if block >= burn_in // BLOCK:
+                    transition_counts[old_state, sn] += 1
                 environment_total += env[i]
 
         trace[block, 0] = cooperation_total / (size * BLOCK)
         trace[block, 1] = environment_total / (size * BLOCK)
         action_digest[block] = digest
-    return trace, action_digest, state_counts, transition_counts
+    return trace, action_digest, pre_env / (size * (rounds - burn_in)), transition_counts
 
 
 @njit(parallel=True)

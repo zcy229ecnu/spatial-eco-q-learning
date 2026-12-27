@@ -157,12 +157,26 @@ python learning_parameter_effects/week2_merge.py --part week2_parts/dwh --part w
 
 Use `--seed-start` and `--seed-end` to split the run across accounts. The per-seed group order is deterministic and recorded. Paired trajectories keep their own stream seeds, so execution order does not alter comparisons. `week2_bootstrap.csv` reports 10,000-replicate paired bootstrap intervals for the interaction and direct theta differences.
 
-## Issue #5 Week 3 alternative explanations
+## Issue #5 第 3 周 · 检验替代解释
 
-`learning_parameter_effects/week3_confirm.py` compares the original `baseline_11` with shared-Q initialization, single-row pretraining followed by a three-row branch, an exogenous state Markov control, a fixed mean multiplier, and upper state boundaries 0.55 and 0.80. It calibrates occupancy, transition counts, and dwell proxies in an independent pre-run for each seed and theta. All alternatives use the same seed-specific initial arrays and report paired bootstrap differences against the baseline.
+[研究设计与结果](learning_parameter_effects/week3_results/README.md) · [逐种子效应](learning_parameter_effects/week3_results/week3_comparison_by_seed.csv) · [配对区间](learning_parameter_effects/week3_results/week3_bootstrap.csv) · [访问频次和驻留时间](learning_parameter_effects/week3_results/week3_visits.csv)
+
+在仓库根目录复跑。默认会重新生成第 2 周的单行快照。若已有相应的 90 万轮 NPZ，可给第一条仿真命令添加 `--snapshots 目录`。汇总依赖仓库内第 2 周固定时长的逐轨迹 CSV。
 
 ```bash
-python learning_parameter_effects/week3_confirm.py --workers 32
+python learning_parameter_effects/test_week3.py
+python learning_parameter_effects/week3_confirm.py --workers 32 --output learning_parameter_effects/week3_parts/all
+python learning_parameter_effects/week3_merge.py --part learning_parameter_effects/week3_parts/all --check-arrays
+python learning_parameter_effects/week3_figure.py
 ```
 
-Use `--seed-start`, `--seed-end`, and `--output` when splitting across cluster accounts. `week3_merge.py` is used after collecting account partitions.
+分批运行时用 `--seed-start` 和 `--seed-end` 指定闭区间。可继续按种子升序、θ 依次为 0.60、1.00、0.35 的顺序用 `--offset`（从 0 开始）和 `--count` 切分。每批使用独立的输出目录，合并时对每个目录传一次 `--part`。重复或缺失条件会触发错误。
+
+若保留了第 2 周的 00、10、11 组 NPZ，可在汇总命令中为每个种子分批目录添加一次 `--week2-part 目录`，核对单行快照、复制后的 Q 以及重跑基线的每个时间块和最终数组。
+
+仅用仓库内的 CSV 重算区间和图形时，执行以下两条命令。
+
+```bash
+python learning_parameter_effects/week3_merge.py --part learning_parameter_effects/week3_results
+python learning_parameter_effects/week3_figure.py
+```

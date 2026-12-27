@@ -42,4 +42,5 @@ learning_parameter_effects/week2_parts/
 !learning_parameter_effects/week3_results/
 !learning_parameter_effects/week3_results/*.csv
 !learning_parameter_effects/week3_results/*.json
+!learning_parameter_effects/week3_results/week3_effects.png
 learning_parameter_effects/week3_parts/
