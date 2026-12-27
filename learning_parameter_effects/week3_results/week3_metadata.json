@@ -1,0 +1,44 @@
+{
+  "seeds": [
+    5101,
+    5102,
+    5103,
+    5104,
+    5105,
+    5106,
+    5107,
+    5108,
+    5109,
+    5110,
+    5111,
+    5112,
+    5113,
+    5114,
+    5115,
+    5116,
+    5117,
+    5118,
+    5119,
+    5120
+  ],
+  "theta_values": [
+    0.6,
+    1.0,
+    0.35
+  ],
+  "conditions": [
+    "baseline_11",
+    "shared_q",
+    "branch_single",
+    "external_state",
+    "fixed_mean",
+    "boundary_055",
+    "boundary_080"
+  ],
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 20261228,
+  "parts": [
+    "merge_parts/dwh",
+    "merge_parts/cxh"
+  ]
+}
