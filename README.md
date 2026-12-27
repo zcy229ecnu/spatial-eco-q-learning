@@ -139,3 +139,25 @@ python learning_parameter_effects/week1_summary.py
 每个条件的 CSV 和 JSON 记录各条轨迹的种子、随机流、Q 表、环境、最终动作及分块动作摘要。本地生成的 NPZ 另存最终数组和分块轨迹。直接运行时每条轨迹只用 `seed + 50000` 播种一次。指定 `--resume` 续跑时，程序用 `seed + 50000 + previous_rounds` 重新播种。
 
 [各组结果](learning_parameter_effects/week1_results/week1_summary.csv) · [逐种子交互量](learning_parameter_effects/week1_results/week1_interaction_by_seed.csv) · [交互量汇总](learning_parameter_effects/week1_results/week1_interaction_summary.csv)
+
+## Issue #5 第 2 周 · 用新种子确认交互效应
+
+[确认实验](learning_parameter_effects/week2_confirm.py) 用 5101–5120 这 20 个新种子分别运行四组 R/S 条件。主检验点为 θ = 0.60，对照点为 1.00 和 0.35。每个种子下的组别顺序随机打乱并记录，同一种子的四组共用探索随机流。固定时长为 90 万轮，分析末 60 万轮。
+
+同一种子、同一 θ 下，只要有一组未通过分窗检查，四组就一起延长到 180 万轮，分析末 120 万轮。续跑从原快照开始，用 `seed + 950000` 重新播种。固定时长和延长结果分别保存。
+
+在仓库根目录运行完整实验。
+
+```bash
+python learning_parameter_effects/week2_confirm.py --workers 32
+```
+
+如需分批，用 `--seed-start` 和 `--seed-end` 指定互不重叠的种子范围。每批在独立的工作目录中运行，分别保存各批生成的 `learning_parameter_effects/week2_results` 目录。假设两批结果已分别放在下列两个目录中，可执行以下命令合并。
+
+```bash
+python learning_parameter_effects/week2_merge.py --part learning_parameter_effects/week2_parts/dwh --part learning_parameter_effects/week2_parts/cxh --output learning_parameter_effects/week2_results
+```
+
+对每个种子先计算交互量及不同 θ 间的配对差，再以种子为单位进行 10000 次自助重采样，估计 95% 区间。
+
+[固定时长结果](learning_parameter_effects/week2_results/week2_fixed_summary.csv) · [逐种子交互量](learning_parameter_effects/week2_results/week2_interaction_by_seed.csv) · [配对区间](learning_parameter_effects/week2_results/week2_bootstrap.csv) · [续跑记录](learning_parameter_effects/week2_results/week2_extended_trajectory.csv)

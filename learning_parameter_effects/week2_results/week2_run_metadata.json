@@ -1,0 +1,130 @@
+{
+  "seeds": [
+    5101,
+    5102,
+    5103,
+    5104,
+    5105,
+    5106,
+    5107,
+    5108,
+    5109,
+    5110,
+    5111,
+    5112,
+    5113,
+    5114,
+    5115,
+    5116,
+    5117,
+    5118,
+    5119,
+    5120
+  ],
+  "theta_values": [
+    0.6,
+    1.0,
+    0.35
+  ],
+  "fixed_rounds": 900000,
+  "fixed_late_rounds": 600000,
+  "extended_rounds": 1800000,
+  "extension_seed_theta": [
+    {
+      "seed": 5101,
+      "theta": 0.35
+    },
+    {
+      "seed": 5101,
+      "theta": 1.0
+    },
+    {
+      "seed": 5102,
+      "theta": 0.35
+    },
+    {
+      "seed": 5102,
+      "theta": 0.6
+    },
+    {
+      "seed": 5102,
+      "theta": 1.0
+    },
+    {
+      "seed": 5103,
+      "theta": 0.35
+    },
+    {
+      "seed": 5103,
+      "theta": 0.6
+    },
+    {
+      "seed": 5103,
+      "theta": 1.0
+    },
+    {
+      "seed": 5105,
+      "theta": 0.35
+    },
+    {
+      "seed": 5105,
+      "theta": 1.0
+    },
+    {
+      "seed": 5106,
+      "theta": 0.35
+    },
+    {
+      "seed": 5107,
+      "theta": 0.35
+    },
+    {
+      "seed": 5107,
+      "theta": 1.0
+    },
+    {
+      "seed": 5108,
+      "theta": 0.35
+    },
+    {
+      "seed": 5110,
+      "theta": 1.0
+    },
+    {
+      "seed": 5112,
+      "theta": 0.6
+    },
+    {
+      "seed": 5112,
+      "theta": 1.0
+    },
+    {
+      "seed": 5117,
+      "theta": 0.35
+    },
+    {
+      "seed": 5117,
+      "theta": 1.0
+    },
+    {
+      "seed": 5118,
+      "theta": 1.0
+    },
+    {
+      "seed": 5119,
+      "theta": 0.35
+    },
+    {
+      "seed": 5119,
+      "theta": 0.6
+    }
+  ],
+  "bootstrap_replicates": 10000,
+  "bootstrap_seed": 20261227,
+  "seed_policy": "direct seed = seed + 50000; extension = seed + 50000 + 900000",
+  "group_order_seed_policy": "np.random.default_rng(seed + 700000)",
+  "array_parts": [
+    "merge_parts/dwh",
+    "merge_parts/cxh"
+  ]
+}

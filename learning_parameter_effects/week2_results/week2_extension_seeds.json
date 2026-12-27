@@ -1,0 +1,93 @@
+{
+  "seed_theta": [
+    {
+      "seed": 5101,
+      "theta": 0.35
+    },
+    {
+      "seed": 5101,
+      "theta": 1.0
+    },
+    {
+      "seed": 5102,
+      "theta": 0.35
+    },
+    {
+      "seed": 5102,
+      "theta": 0.6
+    },
+    {
+      "seed": 5102,
+      "theta": 1.0
+    },
+    {
+      "seed": 5103,
+      "theta": 0.35
+    },
+    {
+      "seed": 5103,
+      "theta": 0.6
+    },
+    {
+      "seed": 5103,
+      "theta": 1.0
+    },
+    {
+      "seed": 5105,
+      "theta": 0.35
+    },
+    {
+      "seed": 5105,
+      "theta": 1.0
+    },
+    {
+      "seed": 5106,
+      "theta": 0.35
+    },
+    {
+      "seed": 5107,
+      "theta": 0.35
+    },
+    {
+      "seed": 5107,
+      "theta": 1.0
+    },
+    {
+      "seed": 5108,
+      "theta": 0.35
+    },
+    {
+      "seed": 5110,
+      "theta": 1.0
+    },
+    {
+      "seed": 5112,
+      "theta": 0.6
+    },
+    {
+      "seed": 5112,
+      "theta": 1.0
+    },
+    {
+      "seed": 5117,
+      "theta": 0.35
+    },
+    {
+      "seed": 5117,
+      "theta": 1.0
+    },
+    {
+      "seed": 5118,
+      "theta": 1.0
+    },
+    {
+      "seed": 5119,
+      "theta": 0.35
+    },
+    {
+      "seed": 5119,
+      "theta": 0.6
+    }
+  ],
+  "rule": "extend all four R/S groups if any fixed group fails at that seed and theta"
+}

@@ -33,3 +33,8 @@ figure_checks/
 !learning_parameter_effects/week1_results/*.json
 !learning_parameter_effects/week1_results/summary.txt
 learning_parameter_effects/week1_results/*.npz
+
+!learning_parameter_effects/week2_results/
+!learning_parameter_effects/week2_results/*.csv
+!learning_parameter_effects/week2_results/*.json
+learning_parameter_effects/week2_parts/
