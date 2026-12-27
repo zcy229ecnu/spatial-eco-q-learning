@@ -232,7 +232,12 @@ def maps_figure(runs):
 
 
 def learning_figure(runs):
-    part = runs[runs["group"] == "learning"]
+    # Reference points of the plane are also part of other groups, so select by value.
+    grid = pd.DataFrame([job[0].__dict__ for job in jobs("learning")])
+    mask = (runs["start"] == "random") & runs["alpha"].isin(grid["alpha"]) & runs["gamma"].isin(grid["gamma"])
+    for name in NAMES[2:]:
+        mask &= np.isclose(runs[name], getattr(Parameters(), name))
+    part = runs[mask]
     figure, axes = plt.subplots(1, 3, figsize=(14, 5.2), layout="constrained")
     for ax, value, title, limits in ((axes[0], "cooperation_mean", "平均合作率", (0.6, 1)),
                                      (axes[1], "cooperation_span", "全局波动跨度 P95 − P5", (0, 0.45))):
@@ -240,7 +245,7 @@ def learning_figure(runs):
         figure.colorbar(heat(ax, table, BLUES, vmin=limits[0], vmax=limits[1]), ax=ax, shrink=0.8)
         ax.set_title(title, fontsize=10)
     regime_map(axes[2], part.pivot_table(index="alpha", columns="gamma", values="regime", aggfunc=majority))
-    axes[2].set_title("时空状态（L = 50，两个种子）", fontsize=10)
+    axes[2].set_title("时空状态（L = 50，种子多数）", fontsize=10)
     regime_patches(figure)
     save(figure, "learning")
 
