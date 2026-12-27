@@ -88,30 +88,6 @@ python learning_parameter_effects/analyze.py
 python learning_parameter_effects/figures.py
 ```
 
-## Issue #5 Week 1 reproduction
-
-`learning_parameter_effects/week1_reproduce.py` exposes the reward path `R`
-and state path `S` as explicit switches. It verifies the `R=S=1` kernel
-against `advance_fixed` under the same Numba random stream, checks that unused
-Q rows cannot affect single-row runs, and compares block action digests for
-the `00` condition across theta values.
-
-The original short run and the theta `0.60` long run can be reproduced with
-
-```bash
-python learning_parameter_effects/week1_reproduce.py --rounds 180000 --workers 32
-python learning_parameter_effects/week1_reproduce.py --theta 0.60 --rounds 900000 --workers 32
-python learning_parameter_effects/week1_summary.py
-```
-
-Each condition writes a CSV and JSON record for six seeds. The JSON records
-include Q, environment, final-action, block-action-digest, seed, and random
-stream metadata. The NPZ beside each record stores the full final Q,
-environment, state, action, block trace, and action digest arrays. Direct runs
-seed once per trajectory with `seed + 50000`. A resumed interval is explicit
-with `--resume` and uses `seed + 50000 + previous_rounds`, matching the scan
-continuation convention.
-
 完整扫描包含 8 个学习率、16 个折扣因子和 3 个种子。最长的组合运行 1,260 万轮。每条轨迹取后期约三分之二的样本，分为三个等长窗口，检查合作率均值、合作率标准差和平均环境的变化。每个组合的检查点存放在 `learning_parameter_effects/checkpoints/`，统计表和图像保存在各脚本所在目录。
 
 **Q 值、空间相位和团簇**
@@ -145,3 +121,21 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 | [snapshots_gamma09](snapshots_gamma09/) | 复现 $100\times100$ 格点上的 $\gamma=0.9$ 案例并执行机制对照 |
 
 同一行内的脚本按列出顺序运行。大网格案例先运行 `run_case.py`，再将其输出的 `PHASE_CACHE` 路径作为 `--candidates` 参数传给 `plot_case.py` 和 `render_animation.py`。`diagnose_oscillation.py` 读取同一案例的参数，比较冻结环境、冻结 Q 表和固定邻居贡献的结果。
+
+## Issue #5 第 1 周 · 独立复现收益反馈与状态分档
+
+[复现脚本](learning_parameter_effects/week1_reproduce.py) 将收益反馈 `R` 和状态分档 `S` 设为两个独立开关。`R=1` 使用随环境变化的收益乘数，`R=0` 将乘数固定为 8。`S=1` 按本地环境选择 Q 表的行，`S=0` 从首轮决策到自举更新都只用第 2 行（从 0 编号）。
+
+脚本用相同的随机数流逐块比较 `11` 组与原程序 `advance_fixed` 的轨迹和最终数组，再检查改动未使用的 Q 行会不会影响单行结果，并逐种子核对 `00` 组在不同 θ 下的动作序列摘要。
+
+用种子 4101–4106 运行原参数下的 18 万轮实验，再对 θ = 0.60 单独运行 90 万轮。
+
+```bash
+python learning_parameter_effects/week1_reproduce.py --rounds 180000 --workers 32
+python learning_parameter_effects/week1_reproduce.py --theta 0.60 --rounds 900000 --workers 32
+python learning_parameter_effects/week1_summary.py
+```
+
+每个条件的 CSV 和 JSON 记录各条轨迹的种子、随机流、Q 表、环境、最终动作及分块动作摘要。本地生成的 NPZ 另存最终数组和分块轨迹。直接运行时每条轨迹只用 `seed + 50000` 播种一次。指定 `--resume` 续跑时，程序用 `seed + 50000 + previous_rounds` 重新播种。
+
+[各组结果](learning_parameter_effects/week1_results/week1_summary.csv) · [逐种子交互量](learning_parameter_effects/week1_results/week1_interaction_by_seed.csv) · [交互量汇总](learning_parameter_effects/week1_results/week1_interaction_summary.csv)
