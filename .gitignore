@@ -38,3 +38,7 @@ learning_parameter_effects/week1_results/*.npz
 !learning_parameter_effects/week2_results/*.csv
 !learning_parameter_effects/week2_results/*.json
 learning_parameter_effects/week2_parts/
+
+!learning_parameter_effects/week3_results/
+!learning_parameter_effects/week3_results/*.csv
+!learning_parameter_effects/week3_results/*.json

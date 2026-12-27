@@ -156,3 +156,13 @@ python learning_parameter_effects/week2_merge.py --part week2_parts/dwh --part w
 ```
 
 Use `--seed-start` and `--seed-end` to split the run across accounts. The per-seed group order is deterministic and recorded. Paired trajectories keep their own stream seeds, so execution order does not alter comparisons. `week2_bootstrap.csv` reports 10,000-replicate paired bootstrap intervals for the interaction and direct theta differences.
+
+## Issue #5 Week 3 alternative explanations
+
+`learning_parameter_effects/week3_confirm.py` compares the original `baseline_11` with shared-Q initialization, single-row pretraining followed by a three-row branch, an exogenous state Markov control, a fixed mean multiplier, and upper state boundaries 0.55 and 0.80. It calibrates occupancy, transition counts, and dwell proxies in an independent pre-run for each seed and theta. All alternatives use the same seed-specific initial arrays and report paired bootstrap differences against the baseline.
+
+```bash
+python learning_parameter_effects/week3_confirm.py --workers 32
+```
+
+Use `--seed-start`, `--seed-end`, and `--output` when splitting across cluster accounts. `week3_merge.py` is used after collecting account partitions.

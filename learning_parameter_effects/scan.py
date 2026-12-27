@@ -143,6 +143,84 @@ def advance_switches(q, action, state, env, neighbors, alpha, gamma, rounds,
     return trace, action_digest
 
 
+@njit(nogil=True)
+def advance_week3(q, action, state, env, neighbors, alpha, gamma, rounds,
+                  theta, payoff_mode, state_mode, upper_boundary, fixed_r,
+                  transition_cdf, rng):
+    """Week 3 kernel with explicit payoff, state, and boundary alternatives.
+
+    ``payoff_mode=0`` uses the ecological multiplier and ``1`` uses the
+    supplied fixed mean multiplier. ``state_mode=0`` reads the local
+    environment with the supplied boundaries. ``state_mode=1`` samples the
+    next Q row from the supplied exogenous Markov transition CDF. The state
+    occupancy and transition counts are returned for auditing.
+    """
+    seed_numba(rng)
+    size = len(action)
+    threshold = 1.0 / (1.0 + theta)
+    old_weight = 1.0 - alpha
+    share = np.empty(size, dtype=np.float64)
+    trace = np.empty((rounds // BLOCK, 2), dtype=np.float64)
+    action_digest = np.empty(rounds // BLOCK, dtype=np.uint64)
+    state_counts = np.zeros(3, dtype=np.int64)
+    transition_counts = np.zeros((3, 3), dtype=np.int64)
+
+    for block in range(len(trace)):
+        cooperation_total = 0
+        environment_total = 0.0
+        digest = np.uint64(1469598103934665603)
+        for _ in range(BLOCK):
+            for i in range(size):
+                if np.random.random() < EPSILON:
+                    chosen = np.random.randint(0, 2)
+                else:
+                    chosen = int(q[i, state[i], 1] > q[i, state[i], 0])
+                action[i] = chosen
+                cooperation_total += chosen
+                digest = digest ^ np.uint64(chosen + 1)
+                digest = digest * np.uint64(1099511628211)
+
+            for i in range(size):
+                count = (action[i] + action[neighbors[i, 0]] + action[neighbors[i, 1]]
+                         + action[neighbors[i, 2]] + action[neighbors[i, 3]])
+                local_cooperation = 0.2 * count
+                if payoff_mode == 1:
+                    r_local = fixed_r
+                else:
+                    r_local = R_MIN + (R_MAX - R_MIN) * env[i]
+                share[i] = r_local * COST * local_cooperation
+                n_next = env[i] + DELTA * (local_cooperation - threshold)
+                env[i] = min(1.0, max(0.0, n_next))
+
+            for i in range(size):
+                gross = (share[i] + share[neighbors[i, 0]] + share[neighbors[i, 1]]
+                         + share[neighbors[i, 2]] + share[neighbors[i, 3]])
+                reward = 0.2 * gross - COST * action[i]
+                old_state = state[i]
+                if state_mode == 1:
+                    u = np.random.random()
+                    if u < transition_cdf[old_state, 0]:
+                        sn = 0
+                    elif u < transition_cdf[old_state, 1]:
+                        sn = 1
+                    else:
+                        sn = 2
+                else:
+                    sn = int(env[i] >= 1.0 / 3.0) + int(env[i] >= upper_boundary)
+                best_next = max(q[i, sn, 0], q[i, sn, 1])
+                chosen = action[i]
+                q[i, old_state, chosen] = old_weight * q[i, old_state, chosen] + alpha * (reward + gamma * best_next)
+                state[i] = sn
+                state_counts[sn] += 1
+                transition_counts[old_state, sn] += 1
+                environment_total += env[i]
+
+        trace[block, 0] = cooperation_total / (size * BLOCK)
+        trace[block, 1] = environment_total / (size * BLOCK)
+        action_digest[block] = digest
+    return trace, action_digest, state_counts, transition_counts
+
+
 @njit(parallel=True)
 def advance_batch(q, actions, states, env, neighbors, settings, random_seeds, rounds):
     traces = np.empty((len(settings), rounds // BLOCK, 2), dtype=np.float64)
