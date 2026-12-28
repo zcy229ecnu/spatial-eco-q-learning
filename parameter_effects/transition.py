@@ -32,6 +32,10 @@ def jobs(group):
         points = [replace(WAVE, delta=d, r_max=r) for d in (0.001, 0.01, 0.03, 0.1, 0.3, 1.0, 2.0, 10.0)
                   for r in (4.2, 4.4, 4.6, 4.7, 4.8, 4.9, 5.0, 5.2, 5.4, 6.0)]
         return [(p, 2026, 600_000, kind) for p in points for kind in BOTH]
+    if group == "edge":            # where hysteresis ends
+        points = [replace(JUMP, L=100, delta=d, r_max=round(4.90 + 0.02 * k, 3))
+                  for d in (0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.25, 0.3) for k in range(14)]
+        return [(p, 2026, 600_000, kind) for p in points for kind in BOTH]
     raise ValueError(f"Unknown group {group}")
 
 
