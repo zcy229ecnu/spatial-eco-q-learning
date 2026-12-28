@@ -17,7 +17,7 @@ from time import perf_counter
 import numpy as np
 
 from model import CACHE, Lattice, Parameters, replace, start
-from transition import JUMP
+from transition import JUMP, WAVE
 
 OUT = CACHE / "phases"
 SETTLE, WATCH, STEP = 600_000, 300_000, 2_000
@@ -67,7 +67,7 @@ def front(job):
 
 def series(job):
     p, seed, kind, rounds = job
-    path = OUT / f"series_{label(p.delta, p.r_max, p.L, seed)}_{kind}_{rounds}.npz"
+    path = OUT / f"series_{label(p.alpha, p.gamma, p.delta, p.r_max, p.L, seed)}_{kind}_{rounds}.npz"
     if path.exists():
         return
     lattice = start(p, seed, kind)
@@ -92,6 +92,10 @@ def jobs(group):
         return series, [(replace(JUMP, delta=d, r_max=round(r + 0.01 * k, 3), L=side), 2026, kind, 4_000_000)
                         for d, r in centre.items() for k in (-2, -1, 0, 1, 2) for side in (32, 64, 128)
                         for kind in ("cooperative", "defective")]
+    if group == "fluctuations_wave":
+        points = {0.03: (4.64, 4.65, 4.66, 4.67), 0.05: (4.71, 4.72, 4.73, 4.74), 0.08: (4.76, 4.78, 4.8, 4.82)}
+        return series, [(replace(WAVE, delta=d, r_max=r, L=side), 2026, kind, 1_600_000) for d, rs in points.items()
+                        for r in rs for side in (32, 64, 128) for kind in ("cooperative", "defective")]
     raise ValueError(f"Unknown group {group}")
 
 
