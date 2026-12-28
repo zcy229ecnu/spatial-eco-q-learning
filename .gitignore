@@ -37,3 +37,5 @@ figure_checks/
 !p2_topology_heterogeneity/results/*.png
 !param_sweep_nonlearning/results/*.csv
 !param_sweep_nonlearning/results/*.png
+!tricritical_spiral_phase/results/*.csv
+!tricritical_spiral_phase/results/*.png
