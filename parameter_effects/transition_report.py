@@ -17,7 +17,7 @@ FRONTS = CACHE / "phases"
 KEYS = ["alpha", "gamma", "delta", "r_max", "L"]
 STARTS = {"cooperative": (SERIES[0], "全体偏好合作"), "defective": (SERIES[1], "全体偏好背叛")}
 GROUPS = ("plane", "edge", "wave_plane", "wave_edge", "wave_order", "wave_check", "other_planes")
-TRACES = ((0.1, 5.07), (0.16, 5.05), (0.2, 5.03))
+TRACES = ((0.1, 5.07), (0.13, 5.07), (0.16, 5.055))
 OPEN = 0.1      # a difference between the two starts above this counts as hysteresis
 
 
@@ -57,9 +57,9 @@ def hysteresis(runs):
     rows = []
     for (alpha, gamma, side, delta), part in runs.groupby(["alpha", "gamma", "L", "delta"]):
         both = part.pivot_table(index="r_max", columns="start", values="cooperation_mean")
-        if len(both.columns) < 2:
+        if not set(BOTH) <= set(both.columns):
             continue
-        both = both.dropna()
+        both = both[list(BOTH)].dropna()
         if len(both) < 4:
             continue
         gap = both["cooperative"] - both["defective"]
@@ -100,8 +100,8 @@ def coexistence(speeds):
 def series_table():
     """Fluctuations of the lattice means in the second half of each run.
 
-    settled is False when the means of the last two quarters differ by more than 0.05, or when the two
-    starts differ by more than 0.1: then the variance contains relaxation and is not a susceptibility.
+    settled is False when the two starts still differ by more than 0.1 in the mean environment: then the
+    variance contains relaxation and is not a susceptibility. final is the cooperation of the last tenth.
     """
     rows, samples = [], {}
     for path in sorted(FRONTS.glob("series_*.npz")):
@@ -115,14 +115,27 @@ def series_table():
         key = (float(alpha), float(gamma), float(delta), float(r_max), int(side))
         samples.setdefault(key, {})[start] = trace.astype(float)
         rows.append(dict(zip(KEYS, key), start=start, rounds=int(rounds), cooperation=late[:, 0].mean(),
-                         environment=env.mean(), variance=env.var(),
+                         environment=env.mean(), final=trace[-len(trace) // 10:, 0].mean(), variance=env.var(),
                          kurtosis=(moment ** 4).mean() / max(env.var() ** 2, 1e-30),
                          drift=halves[1].mean() - halves[0].mean()))
     table = pd.DataFrame(rows)
     spread = table.groupby(KEYS)["environment"].transform(lambda v: v.max() - v.min())
-    drift = table["drift"].abs().groupby([table[k] for k in KEYS]).transform("max")
-    table["settled"] = (spread <= 0.1) & (drift <= 0.05)
+    table["settled"] = spread <= 0.1
     return table, samples
+
+
+def lasting(fluctuations):
+    """r_max range in which the two starts still differ after 4 million rounds on the L = 128 lattice."""
+    part = fluctuations[np.isclose(fluctuations["alpha"], 0.1) & (fluctuations["L"] == 128)]
+    rows = []
+    for delta, one in part.groupby("delta"):
+        final = one.pivot_table(index="r_max", columns="start", values="final")
+        apart = final.index[(final["cooperative"] - final["defective"]) > OPEN]
+        grid = float(np.median(np.diff(final.index)))
+        rows.append(dict(delta=delta, first=apart.min() if len(apart) else np.nan,
+                         last=apart.max() if len(apart) else np.nan,
+                         width=apart.max() - apart.min() + grid if len(apart) else 0.0))
+    return pd.DataFrame(rows)
 
 
 def curves_figure(runs):
@@ -156,15 +169,21 @@ def bands(ax, runs, point, color, fine=None):
     return found
 
 
-def plane_figure(runs, speeds):
+def plane_figure(runs, speeds, long):
+    speeds = speeds[speeds["delta"] < 0.15]      # beyond that the two phases are no longer distinct
     figure, axes = plt.subplots(1, 4, figsize=(17, 4.2), layout="constrained")
     fine = transition.replace(JUMP, L=100)
     found = bands(axes[0], runs, JUMP, SERIES[0], fine)
     meet = coexistence(speeds)
     axes[0].plot(list(meet.values()), list(meet), color=INK, marker="o", ms=5, lw=1.4, label="两相共存点（界面静止）")
-    axes[0].plot([], [], color=SERIES[0], lw=5, alpha=0.55, label="两种初态结果不同")
+    axes[0].plot([], [], color=SERIES[0], lw=5, alpha=0.55, label="60–240 万轮后两种初态不同")
+    for row in long[long["width"] > 0].itertuples():
+        half = (row.width - (row.last - row.first)) / 2
+        axes[0].plot([row.first - half, row.last + half], [row.delta] * 2, color=SERIES[1], lw=5,
+                     solid_capstyle="butt")
+    axes[0].plot([], [], color=SERIES[1], lw=5, label="400 万轮后仍不同")
     axes[0].set_yscale("log")
-    axes[0].set_ylim(7e-4, 1.4)
+    axes[0].set_ylim(7e-4, 6)
     log_delta(axes[0].yaxis, (0.001, 0.01, 0.1, 1))
     axes[0].set_xlim(4.2, 5.4)
     axes[0].set_xlabel("协同因子上限 r_max")
@@ -173,6 +192,7 @@ def plane_figure(runs, speeds):
     good = found[found["delta"] <= 1]
     axes[1].plot(good["delta"], np.where(good["points"] > 0, good["last"] - good["first"] + good["grid"], 0),
                  color=SERIES[0], marker="o", ms=5, lw=1.8)
+    axes[1].plot(long["delta"], long["width"], color=SERIES[1], marker="o", ms=5, lw=1.8)
     axes[2].plot(good["delta"], good["gap_max"].clip(lower=0), color=SERIES[0], marker="o", ms=5, lw=1.8)
     for ax, name in ((axes[1], "滞后宽度（r_max）"), (axes[2], "两种初态合作率的最大差")):
         ax.set_xscale("log")
@@ -270,7 +290,7 @@ def sizes_figure(fluctuations, samples):
     figure, axes = plt.subplots(1, 5, figsize=(17, 3.8), layout="constrained")
     shades = ["#0e3d7e", "#338ced", "#f47230", "#00b894", "#6a4ce2"]
     for ax, alpha, deltas, name in ((axes[0], 0.1, (0.2, 0.25, 0.3, 0.4), "α = 0.1, γ = 0.9"),
-                                    (axes[1], 0.5, (0.03, 0.05, 0.08), "α = 0.5, γ = 0.996")):
+                                    (axes[1], 0.5, (0.05, 0.08), "α = 0.5, γ = 0.996")):
         for color, delta in zip(shades, deltas):
             part = top[np.isclose(top["alpha"], alpha) & np.isclose(top["delta"], delta)]
             ax.plot(part["L"], part["scaled"], color=color, marker="o", ms=5, lw=1.8, label=f"δ = {delta:g}")
@@ -308,9 +328,10 @@ def main():
     speeds.round(5).to_csv(OUT / "transition_fronts.csv", index=False)
     print(hysteresis(runs).round(3).to_string())
     print(coexistence(speeds))
+    print(lasting(fluctuations).round(3).to_string())
     print(order_table(runs).round(3).to_string())
     curves_figure(runs)
-    plane_figure(runs, speeds)
+    plane_figure(runs, speeds, lasting(fluctuations))
     order_figure(runs)
 
 
