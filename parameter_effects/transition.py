@@ -50,6 +50,14 @@ def jobs(group):
                   for a, g, low, high in ((0.1, 0.1, 4.6, 5.8), (0.1, 0.996, 4.0, 5.2))
                   for d in (0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0) for r in np.arange(low, high + 0.01, 0.1)]
         return [(p, 2026, 600_000 if p.gamma < 0.9 else 900_000, kind) for p in points for kind in BOTH]
+    if group == "wave_check":      # more seeds, a larger lattice, random starts
+        near = [replace(WAVE, delta=d, r_max=r) for d in (0.01, 0.1, 0.3, 0.5, 1.0)
+                for r in (4.6, 4.7, 4.8, 4.9, 5.0, 5.2, 5.4, 5.7, 6.0, 7.0, 8.0, 12.0)]
+        large = [replace(WAVE, L=200, delta=d, r_max=r) for d, rs in
+                 {0.01: (4.7, 4.8, 5.0), 0.1: (4.9, 5.2, 5.4), 0.3: (5.2, 5.7, 6.0, 7.0), 0.5: (6.0, 7.0, 8.0),
+                  1.0: (6.0, 8.0, 12.0, 16.0), 2.0: (8.0, 16.0)}.items() for r in rs]
+        return [(p, seed, 600_000, "random") for p in near for seed in (2027, 2028)] \
+            + [(p, 2026, 600_000, "random") for p in large]
     raise ValueError(f"Unknown group {group}")
 
 

@@ -16,7 +16,7 @@ from transition import BOTH, JUMP, WAVE
 FRONTS = CACHE / "phases"
 KEYS = ["alpha", "gamma", "delta", "r_max", "L"]
 STARTS = {"cooperative": (SERIES[0], "全体偏好合作"), "defective": (SERIES[1], "全体偏好背叛")}
-GROUPS = ("plane", "edge", "wave_plane", "wave_edge", "wave_order", "other_planes")
+GROUPS = ("plane", "edge", "wave_plane", "wave_edge", "wave_order", "wave_check", "other_planes")
 OPEN = 0.1      # a difference between the two starts above this counts as hysteresis
 
 
@@ -252,8 +252,48 @@ def order_figure(runs):
     plt.close(figure)
 
 
+def sizes_figure(fluctuations, samples):
+    """Largest lattice-level fluctuation against L, and histograms at the r_max where it occurs."""
+    peaks = (fluctuations.assign(scaled=fluctuations["variance"] * fluctuations["L"] ** 2)
+             .groupby(KEYS)["scaled"].mean().reset_index())
+    top = peaks.loc[peaks.groupby(["alpha", "delta", "L"])["scaled"].idxmax()]
+    figure, axes = plt.subplots(1, 5, figsize=(17, 3.8), layout="constrained")
+    shades = ["#0e3d7e", "#1b64be", "#338ced", "#f47230", "#00b894"]
+    for ax, (alpha, name) in zip(axes, ((0.1, "α = 0.1, γ = 0.9"), (0.5, "α = 0.5, γ = 0.996"))):
+        for color, (delta, part) in zip(shades, top[np.isclose(top["alpha"], alpha)].groupby("delta")):
+            ax.plot(part["L"], part["scaled"], color=color, marker="o", ms=5, lw=1.8, label=f"δ = {delta:g}")
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xticks([32, 64, 128], ["32", "64", "128"])
+        ax.set_yticks([1, 10, 100, 1000], ["1", "10", "100", "1000"])
+        ax.minorticks_off()
+        ax.set_xlabel("边长 L")
+        ax.set_title(name, fontsize=10)
+        ax.legend()
+    axes[0].set_ylabel("平均环境的最大涨落（方差 × L²）")
+    for ax, delta in zip(axes[2:], (0.16, 0.2, 0.3)):
+        for color, side in zip(SERIES, (32, 64, 128)):
+            row = top[np.isclose(top["alpha"], 0.1) & np.isclose(top["delta"], delta) & (top["L"] == side)]
+            if not len(row):
+                continue
+            key = (0.1, 0.9, delta, float(row["r_max"].iloc[0]), side)
+            values = np.concatenate([late[:, 1] for late in samples[key].values()])
+            height, edge = np.histogram(values, np.linspace(0, 1, 51), density=True)
+            ax.stairs(height, edge, color=color, lw=1.6, label=f"L = {side}, r_max = {key[3]:g}")
+        ax.set_title(f"δ = {delta:g}", fontsize=10)
+        ax.set_xlabel("平均环境")
+        ax.legend()
+    axes[2].set_ylabel("概率密度")
+    figure.savefig(OUT / "transition_sizes.png")
+    plt.close(figure)
+    return top
+
+
 def main():
     runs, speeds = load(), fronts()
+    fluctuations, samples = series_table()
+    fluctuations.round(6).to_csv(OUT / "transition_fluctuations.csv", index=False)
+    print(sizes_figure(fluctuations, samples).round(3).to_string())
     runs.round(6).to_csv(OUT / "transition_runs.csv", index=False)
     speeds.round(5).to_csv(OUT / "transition_fronts.csv", index=False)
     print(hysteresis(runs).round(3).to_string())
