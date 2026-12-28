@@ -17,6 +17,7 @@ FRONTS = CACHE / "phases"
 KEYS = ["alpha", "gamma", "delta", "r_max", "L"]
 STARTS = {"cooperative": (SERIES[0], "全体偏好合作"), "defective": (SERIES[1], "全体偏好背叛")}
 GROUPS = ("plane", "edge", "wave_plane", "wave_edge", "wave_order", "wave_check", "other_planes")
+TRACES = ((0.1, 5.07), (0.16, 5.05), (0.2, 5.03))
 OPEN = 0.1      # a difference between the two starts above this counts as hysteresis
 
 
@@ -97,23 +98,31 @@ def coexistence(speeds):
 
 
 def series_table():
-    """Fluctuations of the lattice means. The first quarter is dropped."""
+    """Fluctuations of the lattice means in the second half of each run.
+
+    settled is False when the means of the last two quarters differ by more than 0.05, or when the two
+    starts differ by more than 0.1: then the variance contains relaxation and is not a susceptibility.
+    """
     rows, samples = [], {}
     for path in sorted(FRONTS.glob("series_*.npz")):
         _, alpha, gamma, delta, r_max, side, seed, start, rounds = path.stem.split("_")
         with np.load(path) as data:
             trace = data["trace"]
-        late = trace[len(trace) // 4:].astype(float)
+        late = trace[len(trace) // 2:].astype(float)
         env = late[:, 1]
         moment = env - env.mean()
         halves = np.array_split(env, 2)
         key = (float(alpha), float(gamma), float(delta), float(r_max), int(side))
-        samples.setdefault(key, {})[start] = late
+        samples.setdefault(key, {})[start] = trace.astype(float)
         rows.append(dict(zip(KEYS, key), start=start, rounds=int(rounds), cooperation=late[:, 0].mean(),
                          environment=env.mean(), variance=env.var(),
                          kurtosis=(moment ** 4).mean() / max(env.var() ** 2, 1e-30),
                          drift=halves[1].mean() - halves[0].mean()))
-    return pd.DataFrame(rows), samples
+    table = pd.DataFrame(rows)
+    spread = table.groupby(KEYS)["environment"].transform(lambda v: v.max() - v.min())
+    drift = table["drift"].abs().groupby([table[k] for k in KEYS]).transform("max")
+    table["settled"] = (spread <= 0.1) & (drift <= 0.05)
+    return table, samples
 
 
 def curves_figure(runs):
@@ -253,37 +262,38 @@ def order_figure(runs):
 
 
 def sizes_figure(fluctuations, samples):
-    """Largest lattice-level fluctuation against L, and histograms at the r_max where it occurs."""
-    peaks = (fluctuations.assign(scaled=fluctuations["variance"] * fluctuations["L"] ** 2)
+    """Largest settled fluctuation against L, and the course of both starts on the largest lattice."""
+    settled = fluctuations[fluctuations["settled"]]
+    peaks = (settled.assign(scaled=settled["variance"] * settled["L"] ** 2)
              .groupby(KEYS)["scaled"].mean().reset_index())
     top = peaks.loc[peaks.groupby(["alpha", "delta", "L"])["scaled"].idxmax()]
     figure, axes = plt.subplots(1, 5, figsize=(17, 3.8), layout="constrained")
-    shades = ["#0e3d7e", "#1b64be", "#338ced", "#f47230", "#00b894"]
-    for ax, (alpha, name) in zip(axes, ((0.1, "α = 0.1, γ = 0.9"), (0.5, "α = 0.5, γ = 0.996"))):
-        for color, (delta, part) in zip(shades, top[np.isclose(top["alpha"], alpha)].groupby("delta")):
+    shades = ["#0e3d7e", "#338ced", "#f47230", "#00b894", "#6a4ce2"]
+    for ax, alpha, deltas, name in ((axes[0], 0.1, (0.2, 0.25, 0.3, 0.4), "α = 0.1, γ = 0.9"),
+                                    (axes[1], 0.5, (0.03, 0.05, 0.08), "α = 0.5, γ = 0.996")):
+        for color, delta in zip(shades, deltas):
+            part = top[np.isclose(top["alpha"], alpha) & np.isclose(top["delta"], delta)]
             ax.plot(part["L"], part["scaled"], color=color, marker="o", ms=5, lw=1.8, label=f"δ = {delta:g}")
         ax.set_xscale("log")
-        ax.set_yscale("log")
         ax.set_xticks([32, 64, 128], ["32", "64", "128"])
-        ax.set_yticks([1, 10, 100, 1000], ["1", "10", "100", "1000"])
+        ax.set_xlim(28, 146)
         ax.minorticks_off()
+        ax.set_ylim(0, None)
         ax.set_xlabel("边长 L")
         ax.set_title(name, fontsize=10)
         ax.legend()
     axes[0].set_ylabel("平均环境的最大涨落（方差 × L²）")
-    for ax, delta in zip(axes[2:], (0.16, 0.2, 0.3)):
-        for color, side in zip(SERIES, (32, 64, 128)):
-            row = top[np.isclose(top["alpha"], 0.1) & np.isclose(top["delta"], delta) & (top["L"] == side)]
-            if not len(row):
-                continue
-            key = (0.1, 0.9, delta, float(row["r_max"].iloc[0]), side)
-            values = np.concatenate([late[:, 1] for late in samples[key].values()])
-            height, edge = np.histogram(values, np.linspace(0, 1, 51), density=True)
-            ax.stairs(height, edge, color=color, lw=1.6, label=f"L = {side}, r_max = {key[3]:g}")
-        ax.set_title(f"δ = {delta:g}", fontsize=10)
-        ax.set_xlabel("平均环境")
-        ax.legend()
-    axes[2].set_ylabel("概率密度")
+    for ax, (delta, r_max) in zip(axes[2:], TRACES):
+        for start, (color, name) in STARTS.items():
+            trace = samples.get((0.1, 0.9, delta, r_max, 128), {}).get(start)
+            if trace is not None:
+                means = trace[:len(trace) // 100 * 100, 1].reshape(-1, 100).mean(1)
+                ax.plot((np.arange(len(means)) + 0.5) * 0.02, means, color=color, lw=1.5, label=name)
+        ax.set_ylim(0, 1)
+        ax.set_title(f"δ = {delta:g}，r_max = {r_max:g}，L = 128", fontsize=10)
+        ax.set_xlabel("轮次（百万）")
+    axes[2].set_ylabel("平均环境")
+    axes[2].legend()
     figure.savefig(OUT / "transition_sizes.png")
     plt.close(figure)
     return top
