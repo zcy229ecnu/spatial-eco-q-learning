@@ -126,6 +126,6 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 `parameter_effects/experiments.py` 用 C++ 内核（需要 `g++`；处理器支持 AVX-512 时较快）逐条保存轨迹，中断后可用相同命令继续；`report.py` 再生成 `reference/parameter_effects_*` 的表和图：
 
 ```bash
-python parameter_effects/experiments.py waves sizes refine causes large maps learning ensembles levels starts dilemma
+python parameter_effects/experiments.py waves sizes refine causes large maps learning ensembles levels starts dilemma dilemma_large
 python parameter_effects/report.py
 ```

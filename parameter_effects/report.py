@@ -27,7 +27,7 @@ STYLE = {"stationary": ("#b8b8b8", "o", "平稳"), "synchronous": (SERIES[0], "s
          "spiral": (SERIES[1], "o", "螺旋波"), "plane": (SERIES[2], "^", "平面波"),
          "irregular": ("#4a4a4a", "x", "不规则")}
 BLUES = LinearSegmentedColormap.from_list("blues", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
-GROUPS = ("waves", "refine", "causes", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning", "dilemma")
+GROUPS = ("waves", "refine", "causes", "sizes", "large", "maps", "ensembles", "levels", "starts", "learning", "dilemma", "dilemma_large")
 
 plt.rcParams.update({
     "font.family": ["WenQuanYi Zen Hei", "DejaVu Sans"], "font.size": 9, "axes.unicode_minus": False,
