@@ -310,6 +310,34 @@ def dilemma_figure(runs):
     save(figure, "dilemma")
 
 
+def dilemma_waves_figure(runs):
+    """How far below r_max = 5 do long-lived cores reach? L = 200."""
+    base = Parameters(alpha=0.5, gamma=0.996, L=200)
+    figure, axes = plt.subplots(1, 5, figsize=(15, 3.3), layout="constrained",
+                                gridspec_kw={"width_ratios": [1.45, 1, 1, 1, 1]})
+    for color, theta, label in ((SERIES[0], 1.0, "θ = 1"), (SERIES[1], 9.0, "θ = 9，环境保持饱和")):
+        data = along(runs, "r_max", replace(base, theta=theta))
+        data = data[(data["r_max"] <= 6)].assign(core_share=lambda d: d["core_share"].fillna(0))
+        axes[0].plot(data.groupby("r_max")["core_share"].mean(), color=color, lw=1.8, label=label)
+        axes[0].plot(data["r_max"], data["core_share"], ls="", marker="o", ms=4, color=color, alpha=0.8, mew=0)
+    axes[0].axvline(5, color=MUTED, lw=0.8, ls=":")
+    axes[0].axhline(0.5, color=MUTED, lw=0.8, ls=":")
+    axes[0].set_ylim(-0.03, 1)
+    axes[0].set_xlabel(LABEL["r_max"])
+    axes[0].set_ylabel("长寿核占全部奇点")
+    axes[0].legend(loc="lower right")
+    paths = {(job[0], job[1]): RUNS / f"{name_of(job)}.npz" for job in jobs("dilemma_large") + jobs("sizes")}
+    show = [("r_max = 4.8", {"r_max": 4.8}), ("r_max = 4.8, D = 0.1", {"r_max": 4.8, "D": 0.1}),
+            ("r_max = 4.9, θ = 9", {"r_max": 4.9, "theta": 9.0}), ("r_max = 8", {})]
+    for ax, (title, change) in zip(axes[1:], show):
+        ax.axis("off")
+        ax.set_title(title, fontsize=10)
+        with np.load(paths[replace(base, **change), 2026]) as data:
+            image = ax.imshow(data["frames"][-1] / 200.0, cmap=BLUES, vmin=0.3, vmax=1, interpolation="nearest")
+    figure.colorbar(image, ax=axes[-1], label="最后 50 轮的局部合作率", shrink=0.8)
+    save(figure, "dilemma_waves")
+
+
 def gallery_figure():
     """Last 50-round cooperation field at L = 200."""
     show = [("基准", {}), ("ε = 0.001", {"epsilon": 0.001}), ("ε = 0.003", {"epsilon": 0.003}),
@@ -344,6 +372,7 @@ def main():
     causes_figure(runs)
     sizes_figure(runs)
     dilemma_figure(runs)
+    dilemma_waves_figure(runs)
     gallery_figure()
 
 
