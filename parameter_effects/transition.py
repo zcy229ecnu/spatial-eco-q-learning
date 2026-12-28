@@ -36,6 +36,20 @@ def jobs(group):
         points = [replace(JUMP, L=100, delta=d, r_max=round(4.90 + 0.02 * k, 3))
                   for d in (0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.25, 0.3) for k in range(14)]
         return [(p, 2026, 600_000, kind) for p in points for kind in BOTH]
+    if group == "wave_edge":
+        points = [replace(WAVE, delta=d, r_max=round(4.50 + 0.02 * k, 3))
+                  for d in (0.02, 0.03, 0.04, 0.05, 0.06, 0.08) for k in range(18)]
+        return [(p, 2026, 600_000, kind) for p in points for kind in BOTH]
+    if group == "wave_order":      # spatial order; the cooperative start would favour synchrony
+        points = [replace(WAVE, delta=d, r_max=r)
+                  for d in (0.001, 0.003, 0.01, 0.03, 0.06, 0.1, 0.15, 0.2, 0.3, 0.5, 1.0, 2.0, 10.0)
+                  for r in (4.2, 4.4, 4.6, 4.7, 4.8, 4.9, 5.0, 5.1, 5.2, 5.4, 5.7, 6.0, 7.0, 8.0, 12.0, 16.0)]
+        return [(p, 2026, 600_000, "defective") for p in points]
+    if group == "other_planes":    # does the end of hysteresis move with the learning parameters?
+        points = [replace(Parameters(alpha=a, gamma=g), delta=d, r_max=round(r, 3))
+                  for a, g, low, high in ((0.1, 0.1, 4.6, 5.8), (0.1, 0.996, 4.0, 5.2))
+                  for d in (0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0) for r in np.arange(low, high + 0.01, 0.1)]
+        return [(p, 2026, 600_000 if p.gamma < 0.9 else 900_000, kind) for p in points for kind in BOTH]
     raise ValueError(f"Unknown group {group}")
 
 

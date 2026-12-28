@@ -20,42 +20,49 @@ from model import CACHE, Lattice, Parameters, replace, start
 from transition import JUMP
 
 OUT = CACHE / "phases"
-SETTLE, WATCH, STEP = 100_000, 300_000, 1_000
+SETTLE, WATCH, STEP = 600_000, 300_000, 2_000
 
 
 def label(*values):
     return "_".join(f"{v:g}" if isinstance(v, (int, float)) else v for v in values)
 
 
+def crossings(rows, middle):
+    """Positions of the two fronts: the row profile, smoothed over 9 rows, crosses middle."""
+    kernel = np.ones(9) / 9
+    smooth = np.convolve(np.concatenate([rows[-4:], rows, rows[:4]]), kernel, "valid")
+    above = smooth > middle
+    return int(above.sum()), int((above != np.roll(above, 1)).sum())
+
+
 def front(job):
+    """Each phase settles alone on 100 x 100; two copies side by side fill one half of 200 x 200."""
     p, seed = job
-    path = OUT / f"front_{label(p.delta, p.r_max, p.L, seed)}.json"
+    path = OUT / f"front_{label(p.alpha, p.gamma, p.delta, p.r_max, seed)}.json"
     if path.exists():
         return
-    side, phases = p.L, []
+    small, phases = replace(p, L=100), []
     for kind in ("cooperative", "defective"):
-        lattice = start(p, seed, kind)
+        lattice = start(small, seed, kind)
         trace, _, _ = lattice.advance(SETTLE // STEP, STEP, fields=False)
-        phases.append((lattice, trace[len(trace) // 2:, 0]))
-    levels = [float(part.mean()) for _, part in phases]
-    half = side // 2
-    mixed = Lattice(p, np.zeros((side * side, 6)), np.zeros(side * side), seed + 500)
+        phases.append((lattice, trace[-len(trace) // 3:]))
+    levels = np.array([part.mean(axis=0) for _, part in phases])
+    mixed = Lattice(replace(p, L=200), np.zeros((40_000, 6)), np.zeros(40_000), seed + 500)
     for k, (lattice, _) in enumerate(phases):
-        rows = slice(half) if k == 0 else slice(half, side)
-        mixed.q[:, rows] = lattice.q[:, rows]
-        mixed.env[rows] = lattice.env[rows]
-    height = []
+        rows = slice(100 * k, 100 * k + 100)
+        mixed.view(mixed.q)[:, rows] = np.tile(lattice.view(lattice.q), (1, 1, 2))
+        mixed.view(mixed.env)[rows] = np.tile(lattice.view(lattice.env), (1, 2))
+    size, count, profiles = [], [], []
     for _ in range(WATCH // STEP):
-        trace, _, _ = mixed.advance(1, STEP, fields=False)
-        height.append(float(trace[0, 0]))
-        filled = (height[-1] - levels[1]) / max(levels[0] - levels[1], 1e-9)
-        if len(height) > 5 and not 0.08 < filled < 0.92:
+        _, patches, _ = mixed.advance(STEP // 50, 50)
+        rows = np.repeat(patches.mean(axis=(0, 2)) / (4 * 50), 2)
+        found = crossings(rows, levels[:, 0].mean())
+        size.append(found[0]); count.append(found[1]); profiles.append(rows[::2])
+        if not 20 < size[-1] < 180:
             break
-    path.write_text(json.dumps({**p.__dict__, "seed": seed, "high": levels[0], "low": levels[1],
-                                "drift_high": float(phases[0][1][-10:].mean() - phases[0][1][:10].mean()),
-                                "drift_low": float(phases[1][1][-10:].mean() - phases[1][1][:10].mean()),
-                                "step": STEP, "height": height,
-                                "rows": mixed.view(mixed.env).mean(axis=1).round(4).tolist()}))
+    path.write_text(json.dumps({**p.__dict__, "seed": seed, "high": levels[0, 0], "low": levels[1, 0],
+                                "step": STEP, "size": size, "fronts": count,
+                                "profile": np.mean(profiles[-20:], axis=0).round(4).tolist()}))
 
 
 def series(job):
@@ -68,14 +75,14 @@ def series(job):
     np.savez_compressed(path, trace=trace[:, :2].astype(np.float32))
 
 
-FRONTS = {0.001: (4.3, 4.35, 4.4, 4.5, 4.6, 4.8, 5.0, 5.2), 0.003: (4.4, 4.5, 4.6, 4.7, 4.8, 5.0, 5.2),
-          0.01: (4.6, 4.65, 4.7, 4.75, 4.8, 4.9, 5.0, 5.2), 0.03: (4.8, 4.85, 4.9, 4.95, 5.0, 5.1, 5.2),
-          0.1: (4.94, 4.97, 5.0, 5.03, 5.06, 5.1, 5.14)}
+FRONTS = {0.001: (4.4, 4.45, 4.5, 4.55, 4.6, 4.8, 5.0), 0.003: (4.5, 4.6, 4.65, 4.7, 4.75, 4.8, 5.0),
+          0.01: (4.7, 4.75, 4.8, 4.85, 4.9, 5.0, 5.1), 0.03: (4.9, 4.94, 4.98, 5.02, 5.06, 5.1, 5.2),
+          0.1: (4.96, 4.98, 5.0, 5.02, 5.04, 5.06, 5.08)}
 
 
 def jobs(group):
     if group == "fronts":
-        return front, [(replace(JUMP, delta=d, r_max=r, L=200), 2026) for d, rs in FRONTS.items() for r in rs]
+        return front, [(replace(JUMP, delta=d, r_max=r), 2026) for d, rs in FRONTS.items() for r in rs]
     raise ValueError(f"Unknown group {group}")
 
 
