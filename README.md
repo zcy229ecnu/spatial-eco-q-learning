@@ -129,3 +129,11 @@ python learning_parameter_effects/cluster_growth_check/figure.py
 python parameter_effects/experiments.py waves sizes refine causes large maps learning ensembles levels starts dilemma dilemma_large
 python parameter_effects/report.py
 ```
+
+`transition.py` 和 `phases.py` 检验环境步长怎样改变合作转变的类型，`transition_report.py` 生成 `reference/transition_*`：
+
+```bash
+python parameter_effects/transition.py plane edge wave_plane wave_edge wave_order wave_check other_planes
+python parameter_effects/phases.py fronts fronts_end fluctuations fluctuations_wave lifetimes
+python parameter_effects/transition_report.py
+```
