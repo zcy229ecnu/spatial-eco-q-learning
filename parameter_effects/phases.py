@@ -83,6 +83,15 @@ FRONTS = {0.001: (4.4, 4.45, 4.5, 4.55, 4.6, 4.8, 5.0), 0.003: (4.5, 4.6, 4.65, 
 def jobs(group):
     if group == "fronts":
         return front, [(replace(JUMP, delta=d, r_max=r), 2026) for d, rs in FRONTS.items() for r in rs]
+    if group == "fronts_end":      # close to the end of hysteresis
+        return front, [(replace(JUMP, delta=d, r_max=r), 2026) for d, rs in
+                       {0.14: (5.0, 5.01, 5.02, 5.03, 5.04, 5.06), 0.18: (5.01, 5.02, 5.03, 5.04, 5.05),
+                        0.2: (5.02, 5.03, 5.04)}.items() for r in rs]
+    if group == "fluctuations":
+        centre = {0.16: 5.03, 0.2: 5.03, 0.25: 5.0, 0.3: 4.98, 0.4: 4.92}
+        return series, [(replace(JUMP, delta=d, r_max=round(r + 0.01 * k, 3), L=side), 2026, kind, 4_000_000)
+                        for d, r in centre.items() for k in (-2, -1, 0, 1, 2) for side in (32, 64, 128)
+                        for kind in ("cooperative", "defective")]
     raise ValueError(f"Unknown group {group}")
 
 
