@@ -92,6 +92,11 @@ def jobs(group):
         return series, [(replace(JUMP, delta=d, r_max=round(r + 0.01 * k, 3), L=side), 2026, kind, 4_000_000)
                         for d, r in centre.items() for k in (-2, -1, 0, 1, 2) for side in (32, 64, 128)
                         for kind in ("cooperative", "defective")]
+    if group == "lifetimes":        # do both phases survive 4 million rounds at the same r_max?
+        points = {0.1: (5.05, 5.07, 5.09, 5.11), 0.13: (5.05, 5.06, 5.07, 5.08),
+                  0.16: (5.055, 5.06, 5.065, 5.07), 0.18: (5.035, 5.04, 5.045, 5.05)}
+        return series, [(replace(JUMP, delta=d, r_max=r, L=side), 2026, kind, 4_000_000) for d, rs in points.items()
+                        for r in rs for side in (128, 64) for kind in ("cooperative", "defective")]
     if group == "fluctuations_wave":
         points = {0.03: (4.64, 4.65, 4.66, 4.67), 0.05: (4.71, 4.72, 4.73, 4.74), 0.08: (4.76, 4.78, 4.8, 4.82)}
         return series, [(replace(WAVE, delta=d, r_max=r, L=side), 2026, kind, 1_600_000) for d, rs in points.items()
